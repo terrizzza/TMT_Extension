@@ -329,21 +329,71 @@ function App() {
     }
   };
 
+  const backupEntry = async (item) => {
+    if (item.isDirectory) {
+      const children = [];
+      try {
+        for await (const childHandle of item.handle.values()) {
+          const childEntry = {
+            name: childHandle.name,
+            isDirectory: childHandle.kind === "directory",
+            handle: childHandle,
+            parentHandle: item.handle,
+          };
+          const backedChild = await backupEntry(childEntry);
+          if (backedChild) children.push(backedChild);
+        }
+      } catch (e) {
+        console.warn("Error leyendo carpeta para backup:", e);
+      }
+      return {
+        name: item.name,
+        isDirectory: true,
+        parentHandle: item.parentHandle,
+        children,
+      };
+    } else {
+      try {
+        const file = await item.handle.getFile();
+        const arrayBuffer = await file.arrayBuffer();
+        const blob = new Blob([arrayBuffer], { type: file.type || "application/octet-stream" });
+        return {
+          name: item.name,
+          isDirectory: false,
+          parentHandle: item.parentHandle,
+          blob,
+        };
+      } catch (e) {
+        console.warn("Error leyendo archivo para backup:", e);
+        return null;
+      }
+    }
+  };
+
+  const restoreEntry = async (backupItem, targetDir = null) => {
+    const dir = targetDir || backupItem.parentHandle;
+    if (!dir) return;
+
+    if (backupItem.isDirectory) {
+      const folderHandle = await dir.getDirectoryHandle(backupItem.name, { create: true });
+      if (backupItem.children) {
+        for (const child of backupItem.children) {
+          if (child) await restoreEntry(child, folderHandle);
+        }
+      }
+    } else if (backupItem.blob) {
+      const fileHandle = await dir.getFileHandle(backupItem.name, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(backupItem.blob);
+      await writable.close();
+    }
+  };
+
   const backupItems = async (items) => {
     const backup = [];
     for (const item of items) {
-      if (!item.isDirectory) {
-        try {
-          const fileObj = item.fileObj || (await item.handle.getFile());
-          backup.push({
-            name: item.name,
-            parentHandle: item.parentHandle,
-            fileObj,
-          });
-        } catch {
-          // continuar con el resto
-        }
-      }
+      const backed = await backupEntry(item);
+      if (backed) backup.push(backed);
     }
     return backup;
   };
@@ -351,12 +401,9 @@ function App() {
   const restoreBackup = async (backup) => {
     for (const item of backup) {
       try {
-        const handle = await item.parentHandle.getFileHandle(item.name, { create: true });
-        const writable = await handle.createWritable();
-        await writable.write(item.fileObj);
-        await writable.close();
-      } catch {
-        // continuar con el resto
+        await restoreEntry(item);
+      } catch (err) {
+        console.error("Error restaurando elemento:", err);
       }
     }
   };
@@ -498,16 +545,6 @@ function App() {
           </button>
 
           <button
-            className="action-btn action-btn-empty"
-            onClick={emptyFolder}
-            disabled={!root || needsPermission || currentFolderFilesCount === 0}
-            title="Eliminar todos los archivos de esta carpeta (deshacible)"
-          >
-            <MdDeleteSweep size={20} />
-            <span>Vaciar carpeta</span>
-          </button>
-
-          <button
             className="action-btn action-btn-delete"
             onClick={() => deleteSelected(selected)}
             disabled={!root || needsPermission || selected.length === 0}
@@ -515,6 +552,16 @@ function App() {
           >
             <MdOutlineDelete size={20} />
             <span>Borrar</span>
+          </button>
+
+          <button
+            className="action-btn action-btn-empty"
+            onClick={emptyFolder}
+            disabled={!root || needsPermission || currentFolderFilesCount === 0}
+            title="Eliminar todos los archivos de esta carpeta (deshacible)"
+          >
+            <MdDeleteSweep size={23} />
+            <span>Vaciar carpeta</span>
           </button>
         </div>
 

@@ -86,12 +86,40 @@ body {
         color: #005a9e;
       }
 
-      &.action-btn-empty:not(:disabled),
       &.action-btn-delete:not(:disabled) {
         &:hover {
           background: #fff5f5;
           border-color: #f1aeb5;
           color: #c42b1c;
+        }
+      }
+
+      &.action-btn-empty {
+        height: 42px;
+        padding: 0 18px;
+        font-size: 14px;
+        font-weight: 600;
+        border-radius: 8px;
+        gap: 8px;
+
+        &:not(:disabled) {
+          background: #fff1f0;
+          border: 1.5px solid #ff7875;
+          color: #cf1322;
+          box-shadow: 0 2px 5px rgba(207, 19, 34, 0.12);
+
+          &:hover {
+            background: #ffd8d6;
+            border-color: #f5222d;
+            color: #a8071a;
+            box-shadow: 0 3px 8px rgba(207, 19, 34, 0.2);
+            transform: translateY(-1px);
+          }
+          &:active {
+            background: #ffccc7;
+            transform: translateY(1px);
+            box-shadow: none;
+          }
         }
       }
     }
