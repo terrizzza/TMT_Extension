@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  MdCheck,
   MdCloudDownload,
   MdDeleteSweep,
   MdFolderOpen,
+  MdFullscreen,
   MdOutlineDelete,
+  MdRotateLeft,
+  MdRotateRight,
   MdSettings,
   MdUndo,
   MdVisibility,
@@ -12,6 +16,7 @@ import {
 import { BsFolderPlus } from "react-icons/bs";
 import "./App.scss";
 import FileManager from "./FileManager/FileManager";
+import FullscreenViewer from "./components/FullscreenViewer/FullscreenViewer";
 import {
   createFolder,
   ensurePermission,
@@ -21,26 +26,29 @@ import {
   pickRootDirectory,
   removeEntries,
   renameEntry,
+  rotateImageFile,
   scanDirectory,
   transferEntries,
 } from "./fsAdapter";
 
-const imageExt = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"];
+const imageExt = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"];
 const videoExt = ["mp4", "webm", "mov"];
 const audioExt = ["mp3", "wav", "m4a", "ogg"];
 const frameExt = ["pdf", "txt", "log", "json", "md", "csv"];
 
 const extOf = (name) => name.split(".").pop().toLowerCase();
 
-function Preview({ file }) {
+function Preview({ file, onRotate, isRotating }) {
   const [url, setUrl] = useState(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     let objectUrl;
     let cancelled = false;
     setUrl(null);
     if (file && !file.isDirectory) {
-      file.handle.getFile().then((f) => {
+      const getFilePromise = file.fileObj ? Promise.resolve(file.fileObj) : file.handle.getFile();
+      getFilePromise.then((f) => {
         if (cancelled) return;
         objectUrl = URL.createObjectURL(f);
         setUrl(objectUrl);
@@ -50,22 +58,86 @@ function Preview({ file }) {
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file]);
+  }, [file?.path, file?.updatedAt, file?._v]);
 
   if (!file) return <div className="preview-empty">Selecciona un archivo</div>;
   if (file.isDirectory) return <div className="preview-empty">{file.name}</div>;
   const ext = extOf(file.name);
+  const isImage = imageExt.includes(ext);
+
   let body = <div className="preview-empty">Sin vista previa</div>;
   if (url) {
-    if (imageExt.includes(ext)) body = <img src={url} alt={file.name} />;
-    else if (videoExt.includes(ext)) body = <video src={url} controls />;
-    else if (audioExt.includes(ext)) body = <audio src={url} controls />;
-    else if (frameExt.includes(ext)) body = <iframe src={url} title={file.name} />;
+    if (isImage) {
+      body = (
+        <div
+          className="preview-image-clickable"
+          onClick={() => setIsFullscreen(true)}
+          title="Haz clic para ver a pantalla completa y zoomear con la rueda del ratón"
+        >
+          <img src={url} alt={file.name} className="preview-img" />
+          <div className="preview-hover-hint">
+            <MdFullscreen size={22} />
+            <span>Pantalla completa</span>
+          </div>
+        </div>
+      );
+    } else if (videoExt.includes(ext)) {
+      body = <video src={url} controls />;
+    } else if (audioExt.includes(ext)) {
+      body = <audio src={url} controls />;
+    } else if (frameExt.includes(ext)) {
+      body = <iframe src={url} title={file.name} />;
+    }
   }
+
   return (
     <div className="preview-content">
-      <div className="preview-name">{file.name}</div>
+      <div className="preview-header">
+        <div className="preview-name" title={file.name}>
+          {file.name}
+        </div>
+        {isImage && (
+          <div className="preview-toolbar">
+            <button
+              className="preview-tool-btn"
+              onClick={() => onRotate && onRotate(-90)}
+              disabled={isRotating || !url}
+              title="Rotar 90° a la izquierda (antihorario)"
+            >
+              <MdRotateLeft size={18} />
+            </button>
+            <button
+              className="preview-tool-btn"
+              onClick={() => onRotate && onRotate(90)}
+              disabled={isRotating || !url}
+              title="Rotar 90° a la derecha (horario) [Tecla R]"
+            >
+              <MdRotateRight size={18} />
+            </button>
+            <button
+              className="preview-tool-btn"
+              onClick={() => setIsFullscreen(true)}
+              disabled={!url}
+              title="Ver a pantalla completa"
+            >
+              <MdFullscreen size={19} />
+            </button>
+          </div>
+        )}
+      </div>
+
       {body}
+
+      {/* Visor interactivo a pantalla completa con zoom por rueda de ratón */}
+      {isFullscreen && isImage && (
+        <FullscreenViewer
+          fileName={file.name}
+          imageUrl={url}
+          onClose={() => setIsFullscreen(false)}
+          onRotate={onRotate}
+          isRotating={isRotating}
+        />
+      )}
     </div>
   );
 }
@@ -82,10 +154,36 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [undoStack, setUndoStack] = useState([]);
   const [isDraggingExternal, setIsDraggingExternal] = useState(false);
+  const [isRotating, setIsRotating] = useState(false);
 
   const actionTriggerRef = useRef(null);
   const settingsMenuRef = useRef(null);
   const dragCounterRef = useRef(0);
+
+  const handleRotateFile = async (targetFile, degrees = 90) => {
+    if (!targetFile || isRotating) return;
+    setIsRotating(true);
+    try {
+      const { newFileObj } = await rotateImageFile(targetFile.handle, degrees);
+
+      const updatedPath = targetFile.path;
+      const updatedEntry = {
+        ...targetFile,
+        size: newFileObj.size,
+        updatedAt: new Date(newFileObj.lastModified).toISOString(),
+        fileObj: newFileObj,
+        _v: Date.now(),
+      };
+
+      setFiles((prev) => prev.map((f) => (f.path === updatedPath ? updatedEntry : f)));
+      setSelected((prev) => prev.map((f) => (f.path === updatedPath ? updatedEntry : f)));
+    } catch (err) {
+      console.error("Error al rotar y guardar la imagen:", err);
+      setError("Error al guardar la rotación: " + (err.message || err));
+    } finally {
+      setIsRotating(false);
+    }
+  };
 
   // Evitar navegación accidental al soltar fuera de la zona en Chrome
   useEffect(() => {
@@ -545,7 +643,11 @@ function App() {
             />
           </div>
           <aside className="preview-pane">
-            <Preview file={selected.length === 1 ? selected[0] : null} />
+            <Preview
+              file={selected.length === 1 ? selected[0] : null}
+              onRotate={(deg) => handleRotateFile(selected[0], deg)}
+              isRotating={isRotating}
+            />
           </aside>
         </div>
       )}

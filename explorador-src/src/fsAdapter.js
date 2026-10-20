@@ -293,3 +293,86 @@ export const importFromDataTransfer = async (rootHandle, destPath, dataTransfer)
 
   return savedFiles;
 };
+
+// Rota una imagen en disco físicamente en pasos de grados (p. ej. 90 o -90)
+export const rotateImageFile = async (fileHandle, degrees = 90) => {
+  if (!fileHandle) throw new Error("No hay handle de archivo para rotar");
+  const file = await fileHandle.getFile();
+
+  // 1. Cargar imagen en un ImageBitmap o HTMLImageElement con orientación EXIF corregida
+  let source;
+  let tempObjectUrl = null;
+  try {
+    source = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    source = await new Promise((resolve, reject) => {
+      const img = new Image();
+      tempObjectUrl = URL.createObjectURL(file);
+      img.onload = () => resolve(img);
+      img.onerror = (e) => reject(new Error("Error al decodificar la imagen: " + e));
+      img.src = tempObjectUrl;
+    });
+  }
+
+  const srcWidth = source.width || source.naturalWidth;
+  const srcHeight = source.height || source.naturalHeight;
+
+  // Normalizar grados a 0, 90, 180, 270
+  const normAngle = ((degrees % 360) + 360) % 360;
+  const isSwap = normAngle === 90 || normAngle === 270;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = isSwap ? srcHeight : srcWidth;
+  canvas.height = isSwap ? srcWidth : srcHeight;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    if (source.close) source.close();
+    if (tempObjectUrl) URL.revokeObjectURL(tempObjectUrl);
+    throw new Error("No se pudo obtener el contexto 2D de canvas");
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((normAngle * Math.PI) / 180);
+  ctx.drawImage(source, -srcWidth / 2, -srcHeight / 2);
+
+  if (source.close) {
+    source.close();
+  }
+  if (tempObjectUrl) {
+    URL.revokeObjectURL(tempObjectUrl);
+  }
+
+  // Determinar MIME type conservando el formato original
+  let mimeType = file.type;
+  if (!mimeType || mimeType === "application/octet-stream") {
+    const ext = (file.name || "").split(".").pop().toLowerCase();
+    if (ext === "jpg" || ext === "jpeg") mimeType = "image/jpeg";
+    else if (ext === "png") mimeType = "image/png";
+    else if (ext === "webp") mimeType = "image/webp";
+    else mimeType = "image/jpeg";
+  }
+
+  const quality = mimeType === "image/jpeg" || mimeType === "image/webp" ? 0.95 : undefined;
+
+  const blob = await new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (b) => {
+        if (b) resolve(b);
+        else reject(new Error("Error al convertir canvas a Blob"));
+      },
+      mimeType,
+      quality
+    );
+  });
+
+  // Sobrescribir el archivo en disco usando File System Access API
+  const writable = await fileHandle.createWritable();
+  await writable.write(blob);
+  await writable.close();
+
+  const newFileObj = await fileHandle.getFile();
+  return { newFileObj, blob };
+};
+

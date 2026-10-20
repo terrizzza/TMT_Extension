@@ -33,6 +33,8 @@ const MIME_EXTENSIONS = {
   zip: "application/zip",
 };
 
+const IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"];
+
 const getMimeType = (filename, existingType) => {
   if (existingType && existingType !== "application/octet-stream" && existingType !== "") {
     return existingType;
@@ -61,8 +63,47 @@ const FileItem = ({
   const [lastClickTime, setLastClickTime] = useState(0);
   const [nativeFile, setNativeFile] = useState(file.fileObj || null);
   const [dataUrl, setDataUrl] = useState(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState(null);
+  const [imgError, setImgError] = useState(false);
   const [dropZoneClass, setDropZoneClass] = useState("");
   const [tooltipPosition, setTooltipPosition] = useState(null);
+
+  // Previsualización en miniatura para archivos de imagen
+  useEffect(() => {
+    let active = true;
+    let url = null;
+    const ext = (file.name || "").split(".").pop()?.toLowerCase();
+    const isImage = !file.isDirectory && IMAGE_EXTENSIONS.includes(ext);
+
+    if (isImage) {
+      setImgError(false);
+      const loadThumb = async () => {
+        try {
+          let f = file.fileObj || nativeFile;
+          if (!f && file.handle?.getFile) {
+            f = await file.handle.getFile();
+            if (active) setNativeFile(f);
+          }
+          if (f && active) {
+            url = URL.createObjectURL(f);
+            setThumbnailUrl(url);
+          }
+        } catch {
+          if (active) setImgError(true);
+        }
+      };
+      loadThumb();
+    } else {
+      setThumbnailUrl(null);
+    }
+
+    return () => {
+      active = false;
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [file.name, file.updatedAt, file.size, file._v, nativeFile]);
 
   const preloadDataUrl = async () => {
     if (dataUrl || file.isDirectory) return;
@@ -370,6 +411,16 @@ const FileItem = ({
       <div className="file-item">
         {file.isDirectory ? (
           <FolderIcon size={iconSize} />
+        ) : !imgError && thumbnailUrl ? (
+          <div className="file-thumbnail-container">
+            <img
+              src={thumbnailUrl}
+              alt={file.name}
+              className="file-thumbnail"
+              loading="lazy"
+              onError={() => setImgError(true)}
+            />
+          </div>
         ) : (
           <>
             {fileIcons[file.name?.split(".").pop()?.toLowerCase()] ?? <FaRegFile size={iconSize} color="#7a8696" />}
