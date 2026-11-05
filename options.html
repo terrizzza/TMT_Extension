@@ -138,37 +138,6 @@
             border-color: var(--accent);
         }
 
-        .color-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-top: 10px;
-        }
-
-        .color-row input[type="color"] {
-            width: 48px;
-            height: 36px;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            padding: 2px;
-            cursor: pointer;
-            background: #fff;
-        }
-
-        .color-row code {
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .btn-small {
-            padding: 6px 12px;
-            border-radius: 8px;
-            border: 1px solid #ccc;
-            background: #fff;
-            cursor: pointer;
-            font-size: 13px;
-        }
-
         .note {
             font-size: 13px;
             color: #856404;
@@ -268,21 +237,6 @@
                         <span class="setting-desc">Convierte la matrícula de la ficha de operación y el ID de la cabecera en botones interactivos para copiarlos al portapapeles con un clic.</span>
                     </div>
                 </label>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableNFDarkMode">
-                    <div>
-                        <span class="setting-title">Modo oscuro</span>
-                        <span class="setting-desc">Repinta todo NextFleet (listados, fichas de OR, formularios y hovers) en tonos oscuros a partir del color base. Formularios y hovers usan automáticamente un tono algo más claro.</span>
-                    </div>
-                </label>
-                <div class="color-row">
-                    <input type="color" id="nfDarkColor" value="#2b3442">
-                    <code id="nfDarkColorValue">#2b3442</code>
-                    <button type="button" id="nfDarkColorReset" class="btn-small">Restablecer</button>
-                </div>
             </div>
         </div>
 

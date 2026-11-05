@@ -94,38 +94,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     //
-    // === MODO OSCURO NEXTFLEET ===
-    //
-    const NF_DARK_DEFAULT = "#2b3442";
-    const nfDarkCheck = document.getElementById("enableNFDarkMode");
-    const nfDarkInput = document.getElementById("nfDarkColor");
-    const nfDarkValue = document.getElementById("nfDarkColorValue");
-
-    chrome.storage.sync.get(["enableNFDarkMode", "nfDarkColor"], ({ enableNFDarkMode, nfDarkColor }) => {
-        nfDarkCheck.checked = enableNFDarkMode ?? false;
-        nfDarkInput.value = nfDarkColor || NF_DARK_DEFAULT;
-        nfDarkValue.textContent = nfDarkInput.value;
-    });
-
-    nfDarkCheck.addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableNFDarkMode: e.target.checked });
-    });
-
-    nfDarkInput.addEventListener("input", (e) => {
-        nfDarkValue.textContent = e.target.value;
-    });
-
-    nfDarkInput.addEventListener("change", (e) => {
-        chrome.storage.sync.set({ nfDarkColor: e.target.value });
-    });
-
-    document.getElementById("nfDarkColorReset").addEventListener("click", () => {
-        nfDarkInput.value = NF_DARK_DEFAULT;
-        nfDarkValue.textContent = NF_DARK_DEFAULT;
-        chrome.storage.sync.set({ nfDarkColor: NF_DARK_DEFAULT });
-    });
-
-    //
     // === HABILITAR COMANDOS AUTODATE ===
     //
     chrome.storage.sync.get("enableAutoDate", ({ enableAutoDate }) => {

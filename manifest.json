@@ -48,7 +48,6 @@
       ],
       "js": [
         "ngcpt_bar.js",
-        "nextfleet_dark.js",
         "nextfleet_bar.js",
         "outlook_autong.js",
         "content.js"

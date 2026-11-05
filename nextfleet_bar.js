@@ -4,8 +4,6 @@ window.NextfleetBar = (function() {
     let resaltarEsperaHabilitado = true;
     let copiarMatriculaEIdHabilitado = true;
     let programarEsperaRAF = null;
-    let modoOscuroActivo = false;
-    let modoOscuroColor = "#2b3442";
 
     let ultimaAperturaNG = 0;
     function abrirOrdenNorthgate(ngId) {
@@ -26,10 +24,7 @@ window.NextfleetBar = (function() {
 
         // Cargar configuración de resaltado de espera y copia de matrícula/ID
         if (typeof chrome !== "undefined" && chrome?.storage?.sync) {
-            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId", "enableNFDarkMode", "nfDarkColor"], (res) => {
-                modoOscuroActivo = res.enableNFDarkMode ?? false;
-                if (res.nfDarkColor) modoOscuroColor = res.nfDarkColor;
-                aplicarModoOscuro();
+            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId"], (res) => {
                 if (res.enableHighlightEspera !== undefined) {
                     resaltarEsperaHabilitado = res.enableHighlightEspera;
                 }
@@ -45,11 +40,6 @@ window.NextfleetBar = (function() {
                     if (changes.enableHighlightEspera !== undefined) {
                         resaltarEsperaHabilitado = changes.enableHighlightEspera.newValue;
                         programarActualizacionEspera();
-                    }
-                    if (changes.enableNFDarkMode !== undefined || changes.nfDarkColor !== undefined) {
-                        if (changes.enableNFDarkMode !== undefined) modoOscuroActivo = changes.enableNFDarkMode.newValue;
-                        if (changes.nfDarkColor !== undefined) modoOscuroColor = changes.nfDarkColor.newValue;
-                        aplicarModoOscuro();
                     }
                     if (changes.enableCopyMatriculaAndId !== undefined) {
                         copiarMatriculaEIdHabilitado = changes.enableCopyMatriculaAndId.newValue;
@@ -225,10 +215,6 @@ window.NextfleetBar = (function() {
             childList: true,
             subtree: true
         });
-    }
-
-    function aplicarModoOscuro() {
-        if (window.NextfleetDark) window.NextfleetDark.configurar(modoOscuroActivo, modoOscuroColor);
     }
 
     function inyectarEstilosEspera() {
