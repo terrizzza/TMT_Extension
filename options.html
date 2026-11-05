@@ -138,6 +138,37 @@
             border-color: var(--accent);
         }
 
+        .color-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .color-row input[type="color"] {
+            width: 48px;
+            height: 36px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 2px;
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .color-row code {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
         .note {
             font-size: 13px;
             color: #856404;
@@ -237,6 +268,21 @@
                         <span class="setting-desc">Convierte la matrícula de la ficha de operación y el ID de la cabecera en botones interactivos para copiarlos al portapapeles con un clic.</span>
                     </div>
                 </label>
+            </div>
+
+            <div class="setting-group">
+                <label class="setting-label">
+                    <input type="checkbox" id="enableNFBgColor">
+                    <div>
+                        <span class="setting-title">Color de fondo personalizado</span>
+                        <span class="setting-desc">Cambia el color de fondo de NextFleet (por ejemplo, para oscurecerlo un poco).</span>
+                    </div>
+                </label>
+                <div class="color-row">
+                    <input type="color" id="nfBgColor" value="#e9ecef">
+                    <code id="nfBgColorValue">#e9ecef</code>
+                    <button type="button" id="nfBgColorReset" class="btn-small">Restablecer</button>
+                </div>
             </div>
         </div>
 

@@ -94,6 +94,38 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     //
+    // === COLOR DE FONDO NEXTFLEET ===
+    //
+    const NF_BG_DEFAULT = "#e9ecef";
+    const nfBgCheck = document.getElementById("enableNFBgColor");
+    const nfBgInput = document.getElementById("nfBgColor");
+    const nfBgValue = document.getElementById("nfBgColorValue");
+
+    chrome.storage.sync.get(["enableNFBgColor", "nfBgColor"], ({ enableNFBgColor, nfBgColor }) => {
+        nfBgCheck.checked = enableNFBgColor ?? false;
+        nfBgInput.value = nfBgColor || NF_BG_DEFAULT;
+        nfBgValue.textContent = nfBgInput.value;
+    });
+
+    nfBgCheck.addEventListener("change", (e) => {
+        chrome.storage.sync.set({ enableNFBgColor: e.target.checked });
+    });
+
+    nfBgInput.addEventListener("input", (e) => {
+        nfBgValue.textContent = e.target.value;
+    });
+
+    nfBgInput.addEventListener("change", (e) => {
+        chrome.storage.sync.set({ nfBgColor: e.target.value });
+    });
+
+    document.getElementById("nfBgColorReset").addEventListener("click", () => {
+        nfBgInput.value = NF_BG_DEFAULT;
+        nfBgValue.textContent = NF_BG_DEFAULT;
+        chrome.storage.sync.set({ nfBgColor: NF_BG_DEFAULT });
+    });
+
+    //
     // === HABILITAR COMANDOS AUTODATE ===
     //
     chrome.storage.sync.get("enableAutoDate", ({ enableAutoDate }) => {

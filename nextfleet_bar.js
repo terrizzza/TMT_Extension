@@ -4,6 +4,8 @@ window.NextfleetBar = (function() {
     let resaltarEsperaHabilitado = true;
     let copiarMatriculaEIdHabilitado = true;
     let programarEsperaRAF = null;
+    let fondoHabilitado = false;
+    let fondoColor = "#e9ecef";
 
     let ultimaAperturaNG = 0;
     function abrirOrdenNorthgate(ngId) {
@@ -24,7 +26,10 @@ window.NextfleetBar = (function() {
 
         // Cargar configuración de resaltado de espera y copia de matrícula/ID
         if (typeof chrome !== "undefined" && chrome?.storage?.sync) {
-            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId"], (res) => {
+            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId", "enableNFBgColor", "nfBgColor"], (res) => {
+                fondoHabilitado = res.enableNFBgColor ?? false;
+                if (res.nfBgColor) fondoColor = res.nfBgColor;
+                aplicarFondoPersonalizado();
                 if (res.enableHighlightEspera !== undefined) {
                     resaltarEsperaHabilitado = res.enableHighlightEspera;
                 }
@@ -40,6 +45,11 @@ window.NextfleetBar = (function() {
                     if (changes.enableHighlightEspera !== undefined) {
                         resaltarEsperaHabilitado = changes.enableHighlightEspera.newValue;
                         programarActualizacionEspera();
+                    }
+                    if (changes.enableNFBgColor !== undefined || changes.nfBgColor !== undefined) {
+                        if (changes.enableNFBgColor !== undefined) fondoHabilitado = changes.enableNFBgColor.newValue;
+                        if (changes.nfBgColor !== undefined) fondoColor = changes.nfBgColor.newValue;
+                        aplicarFondoPersonalizado();
                     }
                     if (changes.enableCopyMatriculaAndId !== undefined) {
                         copiarMatriculaEIdHabilitado = changes.enableCopyMatriculaAndId.newValue;
@@ -215,6 +225,30 @@ window.NextfleetBar = (function() {
             childList: true,
             subtree: true
         });
+    }
+
+    function aplicarFondoPersonalizado() {
+        let styles = document.getElementById("tmt-fondo-styles");
+        if (!fondoHabilitado) {
+            if (styles) styles.remove();
+            return;
+        }
+        if (!styles) {
+            styles = document.createElement("style");
+            styles.id = "tmt-fondo-styles";
+            (document.head || document.documentElement).appendChild(styles);
+        }
+        styles.textContent = `
+            /* TMT - NextFleet: Color de fondo personalizado */
+            html, body,
+            .mat-app-background,
+            .mat-drawer-container, mat-drawer-container,
+            .mat-sidenav-container, mat-sidenav-container,
+            .mat-drawer-content, mat-drawer-content,
+            .mat-sidenav-content, mat-sidenav-content {
+                background-color: ${fondoColor} !important;
+            }
+        `;
     }
 
     function inyectarEstilosEspera() {
