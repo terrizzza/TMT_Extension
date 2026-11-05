@@ -4,8 +4,8 @@ window.NextfleetBar = (function() {
     let resaltarEsperaHabilitado = true;
     let copiarMatriculaEIdHabilitado = true;
     let programarEsperaRAF = null;
-    let fondoHabilitado = false;
-    let fondoColor = "#e9ecef";
+    let modoOscuroActivo = false;
+    let modoOscuroColor = "#2b3442";
 
     let ultimaAperturaNG = 0;
     function abrirOrdenNorthgate(ngId) {
@@ -26,10 +26,10 @@ window.NextfleetBar = (function() {
 
         // Cargar configuración de resaltado de espera y copia de matrícula/ID
         if (typeof chrome !== "undefined" && chrome?.storage?.sync) {
-            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId", "enableNFBgColor", "nfBgColor"], (res) => {
-                fondoHabilitado = res.enableNFBgColor ?? false;
-                if (res.nfBgColor) fondoColor = res.nfBgColor;
-                aplicarFondoPersonalizado();
+            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId", "enableNFDarkMode", "nfDarkColor"], (res) => {
+                modoOscuroActivo = res.enableNFDarkMode ?? false;
+                if (res.nfDarkColor) modoOscuroColor = res.nfDarkColor;
+                aplicarModoOscuro();
                 if (res.enableHighlightEspera !== undefined) {
                     resaltarEsperaHabilitado = res.enableHighlightEspera;
                 }
@@ -46,10 +46,10 @@ window.NextfleetBar = (function() {
                         resaltarEsperaHabilitado = changes.enableHighlightEspera.newValue;
                         programarActualizacionEspera();
                     }
-                    if (changes.enableNFBgColor !== undefined || changes.nfBgColor !== undefined) {
-                        if (changes.enableNFBgColor !== undefined) fondoHabilitado = changes.enableNFBgColor.newValue;
-                        if (changes.nfBgColor !== undefined) fondoColor = changes.nfBgColor.newValue;
-                        aplicarFondoPersonalizado();
+                    if (changes.enableNFDarkMode !== undefined || changes.nfDarkColor !== undefined) {
+                        if (changes.enableNFDarkMode !== undefined) modoOscuroActivo = changes.enableNFDarkMode.newValue;
+                        if (changes.nfDarkColor !== undefined) modoOscuroColor = changes.nfDarkColor.newValue;
+                        aplicarModoOscuro();
                     }
                     if (changes.enableCopyMatriculaAndId !== undefined) {
                         copiarMatriculaEIdHabilitado = changes.enableCopyMatriculaAndId.newValue;
@@ -227,58 +227,8 @@ window.NextfleetBar = (function() {
         });
     }
 
-    function aclararColor(hex, cantidad) {
-        const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
-        if (!m) return hex;
-        const n = parseInt(m[1], 16);
-        const canal = (c) => Math.round(c + (255 - c) * cantidad);
-        const r = canal((n >> 16) & 255), g = canal((n >> 8) & 255), b = canal(n & 255);
-        return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
-    }
-
-    function aplicarFondoPersonalizado() {
-        let styles = document.getElementById("tmt-fondo-styles");
-        if (!fondoHabilitado) {
-            if (styles) styles.remove();
-            return;
-        }
-        if (!styles) {
-            styles = document.createElement("style");
-            styles.id = "tmt-fondo-styles";
-            (document.head || document.documentElement).appendChild(styles);
-        }
-        const claro = aclararColor(fondoColor, 0.4);
-        styles.textContent = `
-            /* TMT - NextFleet: Color de fondo personalizado */
-            html, body,
-            .mat-app-background,
-            .mat-drawer-container, mat-drawer-container,
-            .mat-sidenav-container, mat-sidenav-container,
-            .mat-drawer-content, mat-drawer-content,
-            .mat-sidenav-content, mat-sidenav-content {
-                background-color: ${fondoColor} !important;
-            }
-
-            /* Campos de formulario: tono más claro */
-            input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
-            select, textarea,
-            .mat-form-field-flex,
-            .mat-mdc-text-field-wrapper,
-            .mdc-text-field--filled:not(.mdc-text-field--disabled),
-            .mat-mdc-select-trigger {
-                background-color: ${claro} !important;
-            }
-
-            /* Hover: tono más claro */
-            tbody tr:hover > td,
-            tbody tr:hover,
-            .mat-mdc-row:hover, .mat-row:hover,
-            .mat-mdc-menu-item:hover, .mat-menu-item:hover,
-            .mat-mdc-option:hover, .mat-option:hover,
-            .list-group-item:hover, .dropdown-item:hover {
-                background-color: ${claro} !important;
-            }
-        `;
+    function aplicarModoOscuro() {
+        if (window.NextfleetDark) window.NextfleetDark.configurar(modoOscuroActivo, modoOscuroColor);
     }
 
     function inyectarEstilosEspera() {

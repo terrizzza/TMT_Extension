@@ -94,35 +94,35 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     //
-    // === COLOR DE FONDO NEXTFLEET ===
+    // === MODO OSCURO NEXTFLEET ===
     //
-    const NF_BG_DEFAULT = "#e9ecef";
-    const nfBgCheck = document.getElementById("enableNFBgColor");
-    const nfBgInput = document.getElementById("nfBgColor");
-    const nfBgValue = document.getElementById("nfBgColorValue");
+    const NF_DARK_DEFAULT = "#2b3442";
+    const nfDarkCheck = document.getElementById("enableNFDarkMode");
+    const nfDarkInput = document.getElementById("nfDarkColor");
+    const nfDarkValue = document.getElementById("nfDarkColorValue");
 
-    chrome.storage.sync.get(["enableNFBgColor", "nfBgColor"], ({ enableNFBgColor, nfBgColor }) => {
-        nfBgCheck.checked = enableNFBgColor ?? false;
-        nfBgInput.value = nfBgColor || NF_BG_DEFAULT;
-        nfBgValue.textContent = nfBgInput.value;
+    chrome.storage.sync.get(["enableNFDarkMode", "nfDarkColor"], ({ enableNFDarkMode, nfDarkColor }) => {
+        nfDarkCheck.checked = enableNFDarkMode ?? false;
+        nfDarkInput.value = nfDarkColor || NF_DARK_DEFAULT;
+        nfDarkValue.textContent = nfDarkInput.value;
     });
 
-    nfBgCheck.addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableNFBgColor: e.target.checked });
+    nfDarkCheck.addEventListener("change", (e) => {
+        chrome.storage.sync.set({ enableNFDarkMode: e.target.checked });
     });
 
-    nfBgInput.addEventListener("input", (e) => {
-        nfBgValue.textContent = e.target.value;
+    nfDarkInput.addEventListener("input", (e) => {
+        nfDarkValue.textContent = e.target.value;
     });
 
-    nfBgInput.addEventListener("change", (e) => {
-        chrome.storage.sync.set({ nfBgColor: e.target.value });
+    nfDarkInput.addEventListener("change", (e) => {
+        chrome.storage.sync.set({ nfDarkColor: e.target.value });
     });
 
-    document.getElementById("nfBgColorReset").addEventListener("click", () => {
-        nfBgInput.value = NF_BG_DEFAULT;
-        nfBgValue.textContent = NF_BG_DEFAULT;
-        chrome.storage.sync.set({ nfBgColor: NF_BG_DEFAULT });
+    document.getElementById("nfDarkColorReset").addEventListener("click", () => {
+        nfDarkInput.value = NF_DARK_DEFAULT;
+        nfDarkValue.textContent = NF_DARK_DEFAULT;
+        chrome.storage.sync.set({ nfDarkColor: NF_DARK_DEFAULT });
     });
 
     //
