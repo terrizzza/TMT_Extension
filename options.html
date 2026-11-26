@@ -2,332 +2,345 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TMT - Configuración</title>
     <style>
         :root {
             --bg-body: #f4f7f6;
             --text-main: #2c3e50;
             --card-bg: #ffffff;
-            --accent: #27A844;
+            --accent: #1f8a38;
+            --danger: #d9363e;
             --border: #e0e0e0;
-            --text-muted: #7f8c8d;
+            --text-muted: #5d6a6b;
+            --switch-off: #c8ced3;
         }
+
+        * { box-sizing: border-box; }
 
         body {
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-body);
             color: var(--text-main);
             margin: 0;
-            padding: 40px 20px;
+            padding: 40px 16px 60px;
+        }
+
+        .contenedor {
+            max-width: 760px;
+            margin: 0 auto;
             display: flex;
             flex-direction: column;
+            gap: 20px;
+        }
+
+        .header { text-align: center; margin-bottom: 8px; }
+        .header h1 { margin: 0; font-size: 28px; font-weight: 700; color: #1a1a1a; }
+        .header p { margin: 5px 0 0; color: var(--text-muted); font-size: 15px; }
+
+        .interruptor-general {
+            display: flex;
             align-items: center;
-        }
-
-        .header {
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .header h1 {
-            margin: 0;
-            font-size: 28px;
-            font-weight: 700;
-            color: #1a1a1a;
-        }
-
-        .header p {
-            margin: 5px 0 0 0;
-            color: var(--text-muted);
-            font-size: 15px;
-        }
-
-        .grid-container {
-            display: grid;
-            /* El grid se adaptará horizontalmente y pasará a vertical si no hay espacio */
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 24px;
+            justify-content: center;
+            gap: 12px;
             width: 100%;
-            max-width: 1100px;
+            padding: 22px;
+            border: none;
+            border-radius: 14px;
+            font-size: 19px;
+            font-weight: 700;
+            color: #fff;
+            background: var(--danger);
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(217, 54, 62, 0.3);
+            transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
         }
+        .interruptor-general:hover { filter: brightness(1.05); }
+        .interruptor-general:active { transform: translateY(1px); }
+        .interruptor-general:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 3px; }
+        .interruptor-general.apagado { background: var(--accent); box-shadow: 0 4px 14px rgba(39, 168, 68, 0.3); }
+        .interruptor-general svg { width: 24px; height: 24px; flex-shrink: 0; }
+
+        .estado-general {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: -8px;
+        }
+        .estado-general b { color: var(--text-main); }
+
+        .secciones { display: flex; flex-direction: column; gap: 20px; transition: opacity 0.2s ease; }
+        .secciones.desactivadas { opacity: 0.45; pointer-events: none; user-select: none; }
 
         .card {
             background: var(--card-bg);
             border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
             border: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .card:hover {
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
         }
 
         .card-header {
             display: flex;
             align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 12px;
+            gap: 12px;
+            padding: 18px 24px;
             border-bottom: 2px solid #f0f0f0;
         }
+        .card-header img { width: 26px; height: 26px; border-radius: 6px; object-fit: contain; }
+        .card-header h2 { margin: 0; font-size: 18px; color: #1a1a1a; }
+        .card-header .ambito { margin-left: auto; font-size: 12.5px; color: var(--text-muted); }
 
-        .card-header h2 {
-            margin: 0;
-            font-size: 18px;
-            color: var(--accent);
-        }
-
-        .setting-group {
-            margin-bottom: 24px;
-        }
-
-        .setting-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .setting-label {
+        .ajuste {
             display: flex;
-            align-items: flex-start;
-            gap: 12px;
+            align-items: center;
+            gap: 20px;
+            padding: 16px 24px;
+            border-bottom: 1px solid #f2f2f2;
             cursor: pointer;
-            font-size: 15px;
-            line-height: 1.5;
-            user-select: none;
+        }
+        .ajuste:last-child { border-bottom: none; }
+        .ajuste.sin-interruptor { cursor: default; flex-wrap: wrap; }
+
+        .ajuste-texto { flex: 1; min-width: 0; }
+        .setting-title { font-weight: 600; display: block; margin-bottom: 3px; font-size: 15px; }
+        .setting-desc { font-size: 13.5px; color: var(--text-muted); display: block; line-height: 1.45; }
+
+        kbd {
+            font-family: inherit;
+            font-size: 12px;
+            background: #f1f3f4;
+            border: 1px solid #dadce0;
+            border-bottom-width: 2px;
+            border-radius: 4px;
+            padding: 0 5px;
+            color: var(--text-main);
         }
 
-        .setting-label input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
-            margin-top: 2px;
-            accent-color: var(--accent);
-            cursor: pointer;
-            flex-shrink: 0;
+        .switch { position: relative; flex-shrink: 0; width: 46px; height: 26px; }
+        .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+        .switch span {
+            position: absolute;
+            inset: 0;
+            border-radius: 26px;
+            background: var(--switch-off);
+            transition: background-color 0.2s ease;
+            pointer-events: none;
         }
-
-        .setting-title {
-            font-weight: 500;
-            display: block;
-            margin-bottom: 4px;
+        .switch span::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            transition: transform 0.2s ease;
         }
-
-        .setting-desc {
-            font-size: 13.5px;
-            color: var(--text-muted);
-            display: block;
-        }
+        .switch input:checked + span { background: var(--accent); }
+        .switch input:checked + span::after { transform: translateX(20px); }
+        .switch input:focus-visible + span { outline: 3px solid #1a1a1a; outline-offset: 2px; }
 
         select {
-            padding: 10px 14px;
+            padding: 9px 12px;
             border-radius: 8px;
             border: 1px solid #ccc;
             font-size: 14px;
-            width: 100%;
-            margin-top: 8px;
             cursor: pointer;
             background-color: #fff;
             color: var(--text-main);
-            outline: none;
-            transition: border-color 0.2s ease;
         }
+        select:focus { border-color: var(--accent); outline: none; }
 
-        select:focus {
-            border-color: var(--accent);
+        .boton {
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background: #fff;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
         }
+        .boton:hover { border-color: var(--accent); color: var(--accent); }
 
         .note {
             font-size: 13px;
             color: #856404;
             background-color: #fff3cd;
-            border-left: 4px solid #ffeeba;
+            border: 1px solid #ffe08a;
             padding: 10px 14px;
             border-radius: 4px;
-            margin-top: 10px;
-            display: inline-block;
+            margin-top: 8px;
         }
 
-        .empty-state {
-            color: var(--text-muted);
-            font-style: italic;
-            font-size: 14px;
-            text-align: center;
-            padding: 20px 0;
-        }
+        .boton-cabecera { margin-left: auto; padding: 6px 12px; font-size: 13px; }
+        .atajo .sin-asignar { font-size: 12.5px; font-weight: 400; color: var(--text-muted); font-style: italic; }
 
-        .btn-download:hover {
-            background-color: #218838 !important;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px rgba(39, 168, 68, 0.3) !important;
-        }
+        .aviso-recarga { text-align: center; font-size: 13px; color: var(--text-muted); }
 
-        .btn-download:active {
-            transform: translateY(1px);
+        @media (max-width: 520px) {
+            .card-header .ambito { display: none; }
+            .ajuste { padding: 14px 16px; }
         }
     </style>
 </head>
 <body>
-
-    <div class="header">
-        <h1>Terri Multitool (TMT)</h1>
-        <p>Panel de configuración de utilidades</p>
-    </div>
-
-    <div class="grid-container">
-        
-        <!-- Tarjeta NGCPT -->
-        <div class="card">
-            <div class="card-header">
-                <h2>NGCPT (Northgate)</h2>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="autoOpen">
-                    <div>
-                        <span class="setting-title">Apertura automática</span>
-                        <span class="setting-desc">Activa el despliegue automático de la herramienta al visitar una orden de NG.</span>
-                    </div>
-                </label>
-            </div>
-
-            <div class="setting-group">
-                <div class="setting-title" style="margin-bottom: 8px;">Posición por defecto de la barra</div>
-                <span class="setting-desc">Puedes moverla libremente dentro de cada OR, pero esta será la posición con la que aparecerá al abrir una nueva orden.</span>
-                <select id="barraPos">
-                    <option value="right">Alineada a la Derecha</option>
-                    <option value="left">Alineada a la Izquierda</option>
-                </select>
-            </div>
+    <div class="contenedor">
+        <div class="header">
+            <h1>Terri Multitool (TMT)</h1>
+            <p>Panel de configuración</p>
         </div>
 
-        <!-- Tarjeta NFBAR -->
-        <div class="card">
-            <div class="card-header">
-                <h2>NFBAR (NextFleet)</h2>
-            </div>
+        <button id="interruptorGeneral" class="interruptor-general" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+            <span id="interruptorTexto">Apagar funcionalidad completa</span>
+        </button>
+        <div class="estado-general" id="estadoGeneral">TMT está <b>encendida</b>.</div>
 
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="autoOpenNFBar">
-                    <div>
-                        <span class="setting-title">Desplegar barra automáticamente</span>
-                        <span class="setting-desc">Despliega la barra automáticamente al añadir un nuevo archivo adjunto en NextFleet.</span>
-                    </div>
-                </label>
-            </div>
+        <div class="secciones" id="secciones">
 
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableHighlightEspera">
-                    <div>
-                        <span class="setting-title">Resaltar órdenes "En espera"</span>
-                        <span class="setting-desc">Tinta de gris con un patrón de rayas las órdenes que se encuentran en espera en el listado de operaciones para identificarlas rápidamente.</span>
-                    </div>
-                </label>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableCopyMatriculaAndId">
-                    <div>
-                        <span class="setting-title">Copiar matrícula e ID al hacer clic</span>
-                        <span class="setting-desc">Convierte la matrícula de la ficha de operación y el ID de la cabecera en botones interactivos para copiarlos al portapapeles con un clic.</span>
-                    </div>
-                </label>
-            </div>
-        </div>
-
-        <!-- Tarjeta OTROS -->
-        <div class="card">
-            <div class="card-header">
-                <h2>OTROS (Varios)</h2>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableAutoDate">
-                    <div>
-                        <span class="setting-title">Habilitar comandos AutoDate</span>
-                        <span class="setting-desc">Permite el uso de comandos o atajos rápidos relacionados con AutoDate.</span>
-                    </div>
-                </label>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableAutoNg">
-                    <div>
-                        <span class="setting-title">Habilitar comando AutoNG</span>
-                        <span class="setting-desc">Permite abrir una orden de Northgate en una nueva pestaña utilizando el texto seleccionado en pantalla.</span>
-                    </div>
-                </label>
-            </div>
-
-            <div class="setting-group">
-                <label class="setting-label">
-                    <input type="checkbox" id="enableMatShortcut">
-                    <div>
-                        <span class="setting-title">Corrector de matrículas</span>
-                        <span class="setting-desc">
-                            Permite corregir formatos de matrícula seleccionando el texto y usando el atajo de teclado configurado en tu navegador.<br>
-                            <div class="note"><b>Nota:</b> Puede generar conflictos con matrículas especiales (policía, guardia civil) que comienzan con letras.</div>
-                        </span>
-                    </div>
-                </label>
-            </div>
-
-            <div class="setting-group">
-                <span class="setting-title">Explorador de archivos</span>
-                <span class="setting-desc">Explorador de carpetas locales en una pestaña (también con clic derecho en el icono de TMT).</span>
-                <button id="openExplorer" type="button">Abrir explorador</button>
-            </div>
-        </div>
-
-        <!-- Tarjeta DESCARGA / ACTUALIZACIÓN -->
-        <div class="card">
-            <div class="card-header">
-                <h2>Descarga y Actualización</h2>
-            </div>
-
-            <div class="setting-group">
-                <span class="setting-title">Descargar TMT (Rama Main)</span>
-                <span class="setting-desc" style="margin-bottom: 12px; display: block;">
-                    Descarga el archivo ZIP con los últimos cambios subidos directamente a la rama <code>main</code> de GitHub. No es necesario esperar a que se publique una nueva release.
-                </span>
-                <a href="https://github.com/soyalejandroterriza/TMT/archive/refs/heads/main.zip" class="btn-download" style="
-                    display: inline-flex;
-                    align-items: center;
-                    justify-content: center;
-                    background-color: var(--accent);
-                    color: white;
-                    border: none;
-                    border-radius: 8px;
-                    padding: 12px 18px;
-                    font-size: 14px;
-                    font-weight: 600;
-                    cursor: pointer;
-                    text-decoration: none;
-                    text-align: center;
-                    transition: background-color 0.2s ease, transform 0.1s ease;
-                    width: 100%;
-                    box-sizing: border-box;
-                    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-                ">
-                    📥 Descargar última versión (ZIP)
-                </a>
-                <div class="note" style="margin-top: 15px; width: 100%; box-sizing: border-box;">
-                    <b>Instrucciones de instalación:</b><br>
-                    1. Descomprime el archivo ZIP descargado.<br>
-                    2. Abre en Chrome <b>chrome://extensions/</b>.<br>
-                    3. Activa el <b>Modo de desarrollador</b> (esquina superior derecha).<br>
-                    4. Haz clic en <b>Cargar descomprimida</b> y selecciona la carpeta descomprimida (o haz clic en <b>Actualizar</b> si ya la tenías cargada).
+            <section class="card">
+                <div class="card-header">
+                    <img src="iconos/movidis.png" alt="">
+                    <h2>Movidis Ops</h2>
+                    <span class="ambito">ops.movidis.link</span>
                 </div>
-            </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Botón «Ver en NextFleet»</span>
+                        <span class="setting-desc">Muestra el botón en la ficha de cada orden de Ops. Al pulsarlo, trae al frente tu pestaña de NextFleet y abre esa OR.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="opsVerEnNextfleet"><span></span></span>
+                </label>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <img src="iconos/nextfleet.png" alt="">
+                    <h2>NextFleet</h2>
+                    <span class="ambito">nextfleet.servicenext.eu</span>
+                </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Desplegar barra automáticamente</span>
+                        <span class="setting-desc">Abre la barra de TMT al añadir un nuevo archivo adjunto.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="autoOpenNFBar"><span></span></span>
+                </label>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Resaltar órdenes «En espera»</span>
+                        <span class="setting-desc">Tiñe de gris con rayas las órdenes en espera del listado de operaciones.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableHighlightEspera"><span></span></span>
+                </label>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Copiar matrícula e ID con un clic</span>
+                        <span class="setting-desc">Convierte la matrícula, el ID y el teléfono de la ficha en botones para copiarlos, y añade el acceso «Ver en NG».</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableCopyMatriculaAndId"><span></span></span>
+                </label>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <img src="iconos/northgate.png" alt="">
+                    <h2>Northgate</h2>
+                    <span class="ambito">nthp.northgateplc.es · Outlook</span>
+                </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Apertura automática de la barra</span>
+                        <span class="setting-desc">Despliega la herramienta al visitar una orden de Northgate.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="autoOpenBar"><span></span></span>
+                </label>
+                <div class="ajuste sin-interruptor">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Posición de la barra</span>
+                        <span class="setting-desc">Puedes moverla dentro de cada OR; esta es la posición con la que aparece al abrir una orden nueva.</span>
+                    </div>
+                    <select id="barraPos" aria-label="Posición de la barra">
+                        <option value="right">Derecha</option>
+                        <option value="left">Izquierda</option>
+                    </select>
+                </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Botón «Ver en NG» en Outlook</span>
+                        <span class="setting-desc">Detecta los números de autorización de Northgate en los correos y añade un botón para abrir la orden.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableOutlookAutoNg"><span></span></span>
+                </label>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Comandos</h2>
+                    <button id="cambiarAtajos" class="boton boton-cabecera" type="button">Cambiar atajos</button>
+                </div>
+                <div class="ajuste sin-interruptor">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Desplegar barra <span class="atajo" data-comando="toggle-barra"></span></span>
+                        <span class="setting-desc">Muestra u oculta la barra de TMT en NextFleet y Northgate.</span>
+                    </div>
+                </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">AutoDate <span class="atajo" data-comando="auto-date"></span></span>
+                        <span class="setting-desc">Escribe la fecha de hoy (DD/MM) donde esté el cursor.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableAutoDate"><span></span></span>
+                </label>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">AutoNG <span class="atajo" data-comando="auto-ng"></span></span>
+                        <span class="setting-desc">Abre en una pestaña nueva la orden de Northgate del número que tengas seleccionado en cualquier página.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableAutoNg"><span></span></span>
+                </label>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Corrector de matrículas <span class="atajo" data-comando="fix-matricula"></span></span>
+                        <span class="setting-desc">Corrige el formato de la matrícula que tengas seleccionada.</span>
+                        <div class="note"><b>Nota:</b> puede fallar con matrículas especiales (policía, guardia civil) que empiezan por letras.</div>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableMatShortcut"><span></span></span>
+                </label>
+                <div class="ajuste sin-interruptor">
+                    <span class="setting-desc">Chrome no permite que la extensión cambie sus propios atajos: se cambian en <b>chrome://extensions/shortcuts</b> (botón «Cambiar atajos»).</span>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>General</h2>
+                    <span class="ambito">Cualquier página</span>
+                </div>
+                <div class="ajuste sin-interruptor">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Explorador de archivos</span>
+                        <span class="setting-desc">Explorador de carpetas locales en una pestaña (también con clic derecho en el icono de TMT).</span>
+                    </div>
+                    <button id="openExplorer" class="boton" type="button">Abrir explorador</button>
+                </div>
+                <div class="ajuste sin-interruptor">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Descargar última versión</span>
+                        <span class="setting-desc">ZIP de la rama <code>main</code> de GitHub. Descomprímelo y, en <b>chrome://extensions</b>, pulsa <b>Actualizar</b> o <b>Cargar descomprimida</b>.</span>
+                    </div>
+                    <a class="boton" href="https://github.com/soyalejandroterriza/TMT/archive/refs/heads/main.zip">Descargar ZIP</a>
+                </div>
+            </section>
         </div>
 
+        <div class="aviso-recarga">Los cambios se aplican al recargar las pestañas abiertas.</div>
     </div>
 
     <script src="options.js"></script>

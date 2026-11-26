@@ -23,6 +23,16 @@ async function abrirExplorador() {
     }
 }
 
+// Movidis Ops: trae al frente la pestaña de NextFleet ya abierta e inspecciona la OR (una pestaña nueva pediría login)
+async function inspeccionarNextfleet(id) {
+    const [existente] = await chrome.tabs.query({ url: "https://nextfleet.servicenext.eu/*" });
+    if (!existente) return false;
+    await chrome.tabs.update(existente.id, { active: true });
+    await chrome.windows.update(existente.windowId, { focused: true });
+    chrome.tabs.sendMessage(existente.id, { action: "inspeccionarOR", id }).catch(() => {});
+    return true;
+}
+
 // Al devolver el foco a la pestaña del explorador haciendo clic en ella, actualizar la lista de archivos
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
     try {
@@ -73,6 +83,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         abrirExplorador();
     } else if (msg.action === "openTab") {
         chrome.tabs.create({ url: msg.url });
+    } else if (msg.action === "inspeccionarNextfleet") {
+        inspeccionarNextfleet(msg.id).then(sendResponse);
+        return true;
     } else if (msg.action === "tmtSetDraggingFiles") {
         currentDraggingFiles = msg.files;
         chrome.tabs.query({}, (tabs) => {

@@ -3,23 +3,61 @@ document.addEventListener("DOMContentLoaded", () => {
         chrome.runtime.sendMessage({ action: "openExplorer" });
     });
 
-
     //
-    // === AUTO-OPEN ===
+    // === INTERRUPTOR GENERAL ===
     //
-    chrome.storage.sync.get("autoOpenBar", ({ autoOpenBar }) => {
-        if (autoOpenBar === undefined) {
-            autoOpenBar = true;
-            chrome.storage.sync.set({ autoOpenBar: true });
-        }
-        document.getElementById("autoOpen").checked = autoOpenBar;
+    const interruptor = document.getElementById("interruptorGeneral");
+    function pintarInterruptor(activo) {
+        interruptor.classList.toggle("apagado", !activo);
+        document.getElementById("interruptorTexto").textContent = activo ? "Apagar funcionalidad completa" : "Encender TMT";
+        document.getElementById("estadoGeneral").innerHTML = activo ? "TMT está <b>encendida</b>." : "TMT está <b>apagada</b>: no actúa en ninguna página.";
+        document.getElementById("secciones").classList.toggle("desactivadas", !activo);
+    }
+    chrome.storage.sync.get({ tmtActivo: true }, ({ tmtActivo }) => pintarInterruptor(tmtActivo));
+    interruptor.addEventListener("click", () => {
+        chrome.storage.sync.get({ tmtActivo: true }, ({ tmtActivo }) => {
+            chrome.storage.sync.set({ tmtActivo: !tmtActivo });
+            pintarInterruptor(!tmtActivo);
+        });
     });
 
-    document.getElementById("autoOpen").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ autoOpenBar: e.target.checked });
+    //
+    // === INTERRUPTORES POR FUNCIÓN (todos activados por defecto) ===
+    //
+    document.querySelectorAll("input[data-ajuste]").forEach((input) => {
+        const clave = input.dataset.ajuste;
+        chrome.storage.sync.get({ [clave]: true }, (res) => { input.checked = res[clave]; });
+        input.addEventListener("change", () => chrome.storage.sync.set({ [clave]: input.checked }));
     });
 
+    //
+    // === ATAJOS: se leen de Chrome, que es quien los guarda ===
+    //
+    const pintarAtajos = () => chrome.commands.getAll((comandos) => {
+        document.querySelectorAll(".atajo[data-comando]").forEach((el) => {
+            const atajo = comandos.find(c => c.name === el.dataset.comando)?.shortcut;
+            el.replaceChildren();
+            if (!atajo) {
+                const vacio = document.createElement("span");
+                vacio.className = "sin-asignar";
+                vacio.textContent = "(sin atajo asignado)";
+                el.appendChild(vacio);
+                return;
+            }
+            (atajo.includes("+") ? atajo.split("+") : [...atajo.match(/^[⌃⌥⇧⌘]*/)[0], atajo.replace(/^[⌃⌥⇧⌘]*/, "")]).forEach((tecla, i) => {
+                if (i) el.append("+");
+                const kbd = document.createElement("kbd");
+                kbd.textContent = tecla;
+                el.appendChild(kbd);
+            });
+        });
+    });
+    pintarAtajos();
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pintarAtajos(); });
 
+    document.getElementById("cambiarAtajos").addEventListener("click", () => {
+        chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
+    });
 
     //
     // === POSICIÓN DE BARRA ===
@@ -31,96 +69,4 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("barraPos").addEventListener("change", (e) => {
         chrome.storage.sync.set({ barraPos: e.target.value });
     });
-
-
-
-
-
-
-
-    //
-    // === ACTIVAR ATAJO CORRECTOR MATRÍCULAS ===
-    //
-    chrome.storage.sync.get("enableMatShortcut", ({ enableMatShortcut }) => {
-        document.getElementById("enableMatShortcut").checked = enableMatShortcut ?? true;
-    });
-
-    document.getElementById("enableMatShortcut").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableMatShortcut: e.target.checked });
-    });
-    //
-    // === AUTO-OPEN NFBAR ===
-    //
-    chrome.storage.sync.get("autoOpenNFBar", ({ autoOpenNFBar }) => {
-        if (autoOpenNFBar === undefined) {
-            autoOpenNFBar = true;
-            chrome.storage.sync.set({ autoOpenNFBar: true });
-        }
-        document.getElementById("autoOpenNFBar").checked = autoOpenNFBar;
-    });
-
-    document.getElementById("autoOpenNFBar").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ autoOpenNFBar: e.target.checked });
-    });
-
-    //
-    // === RESALTAR ÓRDENES EN ESPERA ===
-    //
-    chrome.storage.sync.get("enableHighlightEspera", ({ enableHighlightEspera }) => {
-        if (enableHighlightEspera === undefined) {
-            enableHighlightEspera = true;
-            chrome.storage.sync.set({ enableHighlightEspera: true });
-        }
-        document.getElementById("enableHighlightEspera").checked = enableHighlightEspera;
-    });
-
-    document.getElementById("enableHighlightEspera").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableHighlightEspera: e.target.checked });
-    });
-
-    //
-    // === COPIAR MATRÍCULA E ID AL HACER CLIC ===
-    //
-    chrome.storage.sync.get("enableCopyMatriculaAndId", ({ enableCopyMatriculaAndId }) => {
-        if (enableCopyMatriculaAndId === undefined) {
-            enableCopyMatriculaAndId = true;
-            chrome.storage.sync.set({ enableCopyMatriculaAndId: true });
-        }
-        document.getElementById("enableCopyMatriculaAndId").checked = enableCopyMatriculaAndId;
-    });
-
-    document.getElementById("enableCopyMatriculaAndId").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableCopyMatriculaAndId: e.target.checked });
-    });
-
-    //
-    // === HABILITAR COMANDOS AUTODATE ===
-    //
-    chrome.storage.sync.get("enableAutoDate", ({ enableAutoDate }) => {
-        if (enableAutoDate === undefined) {
-            enableAutoDate = true;
-            chrome.storage.sync.set({ enableAutoDate: true });
-        }
-        document.getElementById("enableAutoDate").checked = enableAutoDate;
-    });
-
-    document.getElementById("enableAutoDate").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableAutoDate: e.target.checked });
-    });
-
-    //
-    // === HABILITAR COMANDO AUTONG ===
-    //
-    chrome.storage.sync.get("enableAutoNg", ({ enableAutoNg }) => {
-        if (enableAutoNg === undefined) {
-            enableAutoNg = true;
-            chrome.storage.sync.set({ enableAutoNg: true });
-        }
-        document.getElementById("enableAutoNg").checked = enableAutoNg;
-    });
-
-    document.getElementById("enableAutoNg").addEventListener("change", (e) => {
-        chrome.storage.sync.set({ enableAutoNg: e.target.checked });
-    });
-
 });

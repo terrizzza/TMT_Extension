@@ -3,6 +3,7 @@ window.NextfleetBar = (function() {
     let toastContainer = null;
     let resaltarEsperaHabilitado = true;
     let copiarMatriculaEIdHabilitado = true;
+    let autoAbrirBarraHabilitado = true;
     let programarEsperaRAF = null;
 
     let ultimaAperturaNG = 0;
@@ -16,15 +17,72 @@ window.NextfleetBar = (function() {
         chrome.runtime.sendMessage({ action: "openTab", url: url });
     }
 
+    // Busca la OR por ID en "Buscar... ID Operación" y simula el doble clic en su fila (NextFleet es Blazor: no hay API JS)
+    function inspeccionarOR(id) {
+        const limite = Date.now() + 20000;
+        let buscado = false;
+        let menuPulsado = false;
+        let ultimoCierre = 0;
+        document.getElementById("tmt-cargando-or")?.remove();
+        const aviso = document.createElement("div");
+        aviso.id = "tmt-cargando-or";
+        aviso.textContent = `Cargando OR ${id}…`;
+        aviso.style.cssText = "position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2147483647;padding:18px 32px;border-radius:12px;background:rgba(20,28,40,.92);color:#fff;font:600 18px system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);pointer-events:none;";
+        document.body.appendChild(aviso);
+        const intervalo = setInterval(() => {
+            if (Date.now() > limite) {
+                clearInterval(intervalo);
+                console.warn(`TMT - NextFleet: OR ${id} no encontrada.`);
+                aviso.textContent = `OR ${id} no encontrada`;
+                setTimeout(() => aviso.remove(), 2500);
+                return;
+            }
+            // Con una ficha ya abierta el doble clic no la reemplaza: cerrarla primero
+            const fichaAbierta = document.querySelector(".offcanvas.show");
+            if (fichaAbierta) {
+                if (Date.now() - ultimoCierre > 1000) {
+                    fichaAbierta.querySelector(".contenedor-boton-ficha-cerrar [title=\"Cerrar\"]")?.click();
+                    ultimoCierre = Date.now();
+                }
+                return;
+            }
+            const celda = [...document.querySelectorAll("td")].find(td => td.textContent.trim() === id);
+            if (celda) {
+                clearInterval(intervalo);
+                celda.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, detail: 2 }));
+                aviso.remove();
+                return;
+            }
+            if (buscado) return;
+            const input = [...document.querySelectorAll("input")].find(i => /ID Operaci/i.test(i.placeholder));
+            if (!input) {
+                // Si el usuario está en otro menú no hay buscador: ir a Operaciones una sola vez
+                if (!menuPulsado) {
+                    document.querySelector('span[title="Operaciones"]')?.closest(".opcion_menu")?.click();
+                    menuPulsado = true;
+                }
+                return;
+            }
+            input.value = id;
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true }));
+            buscado = true;
+        }, 100);
+    }
+
     function init() {
         console.log("TMT - NextFleet: Módulo cargado.");
+
 
         inyectarEstilosEspera();
         inyectarEstilosCopiarMatriculaEId();
 
         // Cargar configuración de resaltado de espera y copia de matrícula/ID
         if (typeof chrome !== "undefined" && chrome?.storage?.sync) {
-            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId"], (res) => {
+            chrome.storage.sync.get(["enableHighlightEspera", "enableCopyMatriculaAndId", "autoOpenNFBar"], (res) => {
+                autoAbrirBarraHabilitado = res.autoOpenNFBar !== false;
                 if (res.enableHighlightEspera !== undefined) {
                     resaltarEsperaHabilitado = res.enableHighlightEspera;
                 }
@@ -40,6 +98,9 @@ window.NextfleetBar = (function() {
                     if (changes.enableHighlightEspera !== undefined) {
                         resaltarEsperaHabilitado = changes.enableHighlightEspera.newValue;
                         programarActualizacionEspera();
+                    }
+                    if (changes.autoOpenNFBar !== undefined) {
+                        autoAbrirBarraHabilitado = changes.autoOpenNFBar.newValue !== false;
                     }
                     if (changes.enableCopyMatriculaAndId !== undefined) {
                         copiarMatriculaEIdHabilitado = changes.enableCopyMatriculaAndId.newValue;
@@ -129,7 +190,7 @@ window.NextfleetBar = (function() {
                                   (text.includes("fichero") || text.includes("adjunto") || text.includes("archivo"));
 
             // Aumentamos el límite de longitud a 100 para compensar iconos o textos más largos en la nueva versión
-            if (text.length < 100 && coincideTexto) {
+            if (autoAbrirBarraHabilitado && text.length < 100 && coincideTexto) {
                 console.log("NG CPT: Coincidencia de nuevo adjunto detectada. Abriendo barra.");
                 
                 // Retraso de 350ms para dar tiempo a NextFleet a renderizar la ventana/formulario en el DOM
@@ -1508,6 +1569,7 @@ window.NextfleetBar = (function() {
 
     return {
         init: init,
-        toggle: toggleBarra
+        toggle: toggleBarra,
+        inspeccionarOR: inspeccionarOR
     };
 })();

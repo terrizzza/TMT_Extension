@@ -29,8 +29,18 @@ function isOutlookDomain() {
            host.includes("outlook");
 }
 
+// Interruptor general de TMT (options.html): apagado, la extensión no hace nada en ninguna página
+let tmtActivo = true;
+
 // Inicialización al cargar la página
-(function main() {
+chrome.storage.sync.get({ tmtActivo: true, enableOutlookAutoNg: true, opsVerEnNextfleet: true }, (cfg) => {
+    tmtActivo = cfg.tmtActivo;
+    if (!tmtActivo) return;
+    main(cfg);
+    if (cfg.opsVerEnNextfleet) iniciarPuenteOps();
+});
+
+function main(cfg) {
     if (isNorthgateDomain()) {
         if (window.NGCPTBar) {
             window.NGCPTBar.init();
@@ -40,11 +50,11 @@ function isOutlookDomain() {
             window.NextfleetBar.init();
         }
     } else if (isOutlookDomain()) {
-        if (window.OutlookAutoNG) {
+        if (window.OutlookAutoNG && cfg.enableOutlookAutoNg) {
             window.OutlookAutoNG.init();
         }
     }
-})();
+}
 
 // Función para insertar la fecha de hoy en formato DD/MM (XX/YY) en el cursor del elemento activo
 function insertAutoDate() {
@@ -108,6 +118,7 @@ window.runAutoNg = runAutoNg;
 
 // Delegador de mensajes del Background (comandos/atajos)
 chrome.runtime.onMessage.addListener((msg) => {
+    if (!tmtActivo) return;
     // 1. Comandos globales (disponibles en cualquier dominio)
     if (msg.action === "auto-date") {
         chrome.storage.sync.get("enableAutoDate", ({ enableAutoDate }) => {
@@ -135,6 +146,8 @@ chrome.runtime.onMessage.addListener((msg) => {
     } else if (isOtherDomain() && window.NextfleetBar) {
         if (msg.action === "toggleBarra") {
             window.NextfleetBar.toggle();
+        } else if (msg.action === "inspeccionarOR") {
+            window.NextfleetBar.inspeccionarOR(msg.id);
         }
     }
 
@@ -144,8 +157,23 @@ chrome.runtime.onMessage.addListener((msg) => {
     }
 });
 
+// Puente Movidis Ops -> NextFleet: la web detecta TMT por data-tmt y pide inspeccionar una OR por postMessage
+function iniciarPuenteOps() {
+    if (!["ops.movidis.link", "localhost", "127.0.0.1"].includes(location.hostname)) return;
+    document.documentElement.dataset.tmt = "1";
+    window.addEventListener("message", (e) => {
+        if (e.source !== window || e.data?.type !== "TMT_INSPECCIONAR_NEXTFLEET") return;
+        const id = String(e.data.id ?? "").trim();
+        if (!/^\d{1,10}$/.test(id)) return;
+        chrome.runtime.sendMessage({ action: "inspeccionarNextfleet", id }, (encontrada) => {
+            if (!encontrada) alert("No hay ninguna pestaña de NextFleet abierta. Ábrela e inicia sesión primero.");
+        });
+    });
+}
+
 // Respaldo proactivo al entrar arrastrando a la ventana
 window.addEventListener("dragenter", () => {
+    if (!tmtActivo) return;
     chrome.runtime.sendMessage({ action: "tmtGetDraggingFiles" }, (res) => {
         if (res && res.files) {
             window.postMessage({ type: "TMT_SET_DRAGGING_FILES", files: res.files }, "*");
