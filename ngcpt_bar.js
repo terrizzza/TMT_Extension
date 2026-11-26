@@ -356,6 +356,8 @@ window.NGCPTBar = (function () {
 
         const obs = get_obs();
         render_obs(obs);
+
+        actualizarAsignacion();
     }
 
 
@@ -1199,6 +1201,9 @@ Observaciones: ${OBS}
     function ensureUtilityButtons() {
         const container = ensureInnerContainer();
 
+        // Accesos a la misma orden en NextFleet y Movidis Ops, arriba del todo
+        ensureFilaVerEn(container);
+
         if (!document.getElementById("btn_hide")) {
             const btnHide = createSimpleButton("OCULTAR", hide_barra);
             btnHide.id = "btn_hide";
@@ -1223,6 +1228,123 @@ Observaciones: ${OBS}
         //INFO BUTTON SIEMPRE ABAJO
         ensureInfoButton();
     }
+    function ensureFilaVerEn(container) {
+        if (document.getElementById("fila_ver_en")) return;
+
+        const fila = document.createElement("div");
+        fila.id = "fila_ver_en";
+        Object.assign(fila.style, { display: "flex", gap: "8px", width: "100%" });
+
+        const asignacion = document.createElement("div");
+        asignacion.id = "asignacion_ver_en";
+        Object.assign(asignacion.style, {
+            fontSize: "13.5px", lineHeight: "1.4", padding: "8px 10px", borderRadius: "6px",
+            background: "#262626", border: "1px solid #3a3a3a", color: "#e5e5e5"
+        });
+        asignacion.textContent = "Asignación en Ops: —";
+
+        const aviso = document.createElement("div");
+        aviso.id = "aviso_ver_en";
+        Object.assign(aviso.style, { fontSize: "12.5px", color: "#fbbf24", minHeight: "0", marginTop: "-4px" });
+
+        const crear = (texto, icono, destino) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.title = `Ver esta orden en ${texto}`;
+            const img = document.createElement("img");
+            img.src = chrome.runtime.getURL(icono);
+            img.alt = "";
+            Object.assign(img.style, { width: "16px", height: "16px", borderRadius: "3px" });
+            const span = document.createElement("span");
+            span.textContent = texto;
+            btn.append(img, span);
+            Object.assign(btn.style, {
+                flex: "1", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
+                padding: "9px 8px", background: "#f0f9ff", color: "#0284c7", border: "1.5px solid #bae6fd",
+                borderRadius: "6px", fontWeight: "bold", fontSize: "13.5px", cursor: "pointer"
+            });
+            btn.addEventListener("mouseover", () => { btn.style.background = "#0284c7"; btn.style.color = "#fff"; });
+            btn.addEventListener("mouseout", () => { btn.style.background = "#f0f9ff"; btn.style.color = "#0284c7"; });
+            btn.addEventListener("click", () => verOrdenEn(destino, aviso));
+            return btn;
+        };
+
+        fila.append(crear("NextFleet", "iconos/nextfleet.png", "nextfleet"), crear("Movidis Ops", "iconos/movidis.png", "ops"));
+        container.append(fila, asignacion, aviso);
+    }
+
+    // Orden de Ops que corresponde a esta OR de Northgate: se busca por matrícula y se elige la que
+    // tenga la misma autorización; si no, la abierta más reciente. Responde { orden } o { mensaje }
+    function buscarOrdenOps(matricula, autorizacion, responder) {
+        chrome.runtime.sendMessage({ action: "buscarEnOps", matriculas: [matricula], ids: [] }, (res) => {
+            if (chrome.runtime.lastError || !res) return responder({ mensaje: "No se pudo contactar con Ops." });
+            if (res.sinOps) return responder({ mensaje: "Abre Movidis Ops en una pestaña e inicia sesión." });
+            if (res.error) return responder({ mensaje: `Ops devolvió un error: ${res.error}` });
+            const ordenes = res.ordenes || [];
+            const orden = ordenes.find(o => autorizacion && o.autorizacion === autorizacion)
+                || ordenes.find(o => !/TERMINAD|RECHAZAD|ANULAD/.test(o.estado))
+                || ordenes[0];
+            responder(orden ? { orden } : { mensaje: `${matricula} no está en Ops.` });
+        });
+    }
+
+    // Muestra quién tiene asignada la orden en Ops. Solo consulta cuando cambia la orden abierta
+    // (la barra refresca datos cada 500 ms hasta cargar la OR)
+    let ordenConsultada = "";
+
+    function actualizarAsignacion() {
+        const caja = document.getElementById("asignacion_ver_en");
+        if (!caja) return;
+        const matricula = get_matricula();
+        const autorizacion = get_order_id();
+        if (!/^\d{4}[A-Z]{3}$/.test(matricula)) return;
+        const clave = `${matricula}|${autorizacion}`;
+        if (clave === ordenConsultada) return;
+        ordenConsultada = clave;
+        caja.textContent = "Asignación en Ops: buscando…";
+        buscarOrdenOps(matricula, autorizacion, ({ orden, mensaje }) => {
+            if (ordenConsultada !== clave) return;
+            caja.replaceChildren();
+            if (!orden) {
+                caja.textContent = `Asignación en Ops: ${mensaje}`;
+                // Si Ops no estaba abierto, se reintenta en la próxima actualización de datos
+                if (/Abre Movidis Ops|contactar/.test(mensaje)) ordenConsultada = "";
+                return;
+            }
+            const linea1 = document.createElement("div");
+            linea1.append("Asignada a: ");
+            const tecnico = document.createElement("b");
+            tecnico.textContent = orden.tecnico || "sin asignar";
+            tecnico.style.color = orden.tecnico ? "#4ade80" : "#fbbf24";
+            linea1.appendChild(tecnico);
+            const linea2 = document.createElement("div");
+            linea2.style.cssText = "font-size:12px;color:#a3a3a3;margin-top:2px;";
+            linea2.textContent = [orden.estado, orden.id && `NF ${orden.id}`, orden.autorizacion && orden.autorizacion !== autorizacion && `AUT ${orden.autorizacion} (otra)`].filter(Boolean).join(" · ");
+            caja.append(linea1, linea2);
+        });
+    }
+
+    function verOrdenEn(destino, aviso) {
+        const matricula = get_matricula();
+        if (!/^\d{4}[A-Z]{3}$/.test(matricula)) {
+            aviso.textContent = "Esta orden no tiene una matrícula válida.";
+            return;
+        }
+        aviso.textContent = `Buscando ${matricula} en Ops…`;
+        buscarOrdenOps(matricula, get_order_id(), ({ orden, mensaje }) => {
+            if (!orden) return void (aviso.textContent = mensaje);
+            if (destino === "ops") {
+                aviso.textContent = "";
+                chrome.runtime.sendMessage({ action: "abrirEnOps", supabase_id: orden.supabase_id });
+                return;
+            }
+            if (!/^\d+$/.test(orden.id)) return void (aviso.textContent = "La orden de Ops no tiene ID de NextFleet.");
+            chrome.runtime.sendMessage({ action: "inspeccionarNextfleet", id: orden.id }, (encontrada) => {
+                aviso.textContent = encontrada ? "" : "No hay ninguna pestaña de NextFleet abierta.";
+            });
+        });
+    }
+
     function ensureInfoButton() {
 
         let infoContainer = document.getElementById("info_container");
