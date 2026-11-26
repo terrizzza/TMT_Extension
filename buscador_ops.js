@@ -1,7 +1,7 @@
 /**
  * buscador_ops.js
  *
- * Modo foco: oscurece la página e ilumina las matrículas (1234ABC / ABC1234, con espacio
+ * Vigilancia (antes "Buscar en Ops", modo foco): oscurece la página e ilumina las matrículas (1234ABC / ABC1234, con espacio
  * o guion) e IDs de NextFleet (5 dígitos) que haya en todo el DOM. Al hacer clic en una,
  * se consulta en la pestaña de Movidis Ops abierta y aparece una mini ficha in situ con
  * los datos de la orden y accesos a NextFleet, Ops y Northgate.
@@ -270,7 +270,7 @@ window.BuscadorOps = (function () {
             <div class="borde"></div>
             <div class="focos"></div>
             <div class="pildora" role="status" aria-live="polite"></div>
-            <button class="salir" type="button" aria-label="Salir del modo foco" title="Salir (Esc)">×</button>`;
+            <button class="salir" type="button" aria-label="Salir de Vigilancia" title="Salir (Esc)">×</button>`;
         raiz.querySelector(".salir").addEventListener("click", salir);
         document.documentElement.appendChild(host);
 
@@ -294,10 +294,10 @@ window.BuscadorOps = (function () {
     function actualizarPildora() {
         if (!raiz) return;
         const unicas = new Set(focos.map(f => f.valor)).size;
-        const partes = [];
+        const partes = ["Vigilancia"];
         if (unicas) partes.push(`${unicas} ${unicas === 1 ? "coincidencia" : "coincidencias"} · haz clic en una`);
         if (fotosPendientes) partes.push(`analizando ${fotosPendientes} ${fotosPendientes === 1 ? "foto" : "fotos"}…`);
-        if (!partes.length) partes.push("No hay matrículas ni IDs de NextFleet en esta página");
+        if (partes.length === 1) partes.push("No hay matrículas ni IDs de NextFleet en esta página");
         partes.push("× para salir");
         raiz.querySelector(".pildora").textContent = partes.join(" · ");
         if (!unicas && !fotosPendientes) setTimeout(() => { if (raiz && !focos.length && !fotosPendientes && !ficha) salir(); }, 2200);

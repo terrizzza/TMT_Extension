@@ -110,10 +110,17 @@ chrome.runtime.onInstalled.addListener(() => {
         title: "Abrir explorador de archivos",
         contexts: ["action"]
     });
+    chrome.contextMenus.create({
+        id: "vigilancia",
+        title: "Vigilancia",
+        contexts: ["action"]
+    });
 });
 
-chrome.contextMenus.onClicked.addListener((info) => {
+chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === "abrir-explorador") abrirExplorador();
+    // Mismo mensaje que el atajo "buscar-en-ops" (Vigilancia) para la pestaña donde se pulsó el icono
+    if (info.menuItemId === "vigilancia" && tab?.id) chrome.tabs.sendMessage(tab.id, { action: "buscar-en-ops" }).catch(() => {});
 });
 
 // Escucha globalmente los atajos listados en manifest.json y evita errores si la pestaña no admite content scripts
