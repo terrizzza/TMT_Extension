@@ -42,7 +42,7 @@
       "description": "AutoNG: Abrir orden de Northgate seleccionada"
     },
     "buscar-en-ops": {
-      "description": "Vigilancia: buscar en Ops las matrículas e IDs de la página"
+      "description": "Modo vigilancia: buscar en Ops las matrículas e IDs de la página"
     }
   },
   "options_page": "options.html",

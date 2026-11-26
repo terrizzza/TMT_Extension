@@ -112,14 +112,14 @@ chrome.runtime.onInstalled.addListener(() => {
     });
     chrome.contextMenus.create({
         id: "vigilancia",
-        title: "Vigilancia",
+        title: "Modo vigilancia",
         contexts: ["action"]
     });
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
     if (info.menuItemId === "abrir-explorador") abrirExplorador();
-    // Mismo mensaje que el atajo "buscar-en-ops" (Vigilancia) para la pestaña donde se pulsó el icono
+    // Mismo mensaje que el atajo "buscar-en-ops" (modo vigilancia) para la pestaña donde se pulsó el icono
     if (info.menuItemId === "vigilancia" && tab?.id) chrome.tabs.sendMessage(tab.id, { action: "buscar-en-ops" }).catch(() => {});
 });
 
