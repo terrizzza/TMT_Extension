@@ -33,6 +33,30 @@ async function inspeccionarNextfleet(id) {
     return true;
 }
 
+// Movidis Ops: la búsqueda y la apertura de órdenes las hace la propia pestaña de Ops (con la sesión del usuario)
+async function buscarPestanaOps() {
+    const pestanas = await chrome.tabs.query({ url: ["https://ops.movidis.link/*", "http://localhost/*"] });
+    return pestanas.find(t => t.url.startsWith("https://ops.movidis.link/")) || pestanas.find(t => t.url.startsWith("http://localhost:5173/"));
+}
+
+async function consultarOps(matriculas, ids) {
+    const ops = await buscarPestanaOps();
+    if (!ops) return { sinOps: true };
+    try {
+        return await chrome.tabs.sendMessage(ops.id, { action: "consultarOps", matriculas, ids });
+    } catch {
+        return { sinOps: true };
+    }
+}
+
+async function abrirEnOps(supabaseId) {
+    const ops = await buscarPestanaOps();
+    if (!ops) return;
+    await chrome.tabs.update(ops.id, { active: true });
+    await chrome.windows.update(ops.windowId, { focused: true });
+    chrome.tabs.sendMessage(ops.id, { action: "abrirOrdenOps", supabase_id: supabaseId }).catch(() => {});
+}
+
 // Al devolver el foco a la pestaña del explorador haciendo clic en ella, actualizar la lista de archivos
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
     try {
@@ -83,6 +107,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         abrirExplorador();
     } else if (msg.action === "openTab") {
         chrome.tabs.create({ url: msg.url });
+    } else if (msg.action === "buscarEnOps") {
+        consultarOps(msg.matriculas, msg.ids).then(sendResponse);
+        return true;
+    } else if (msg.action === "abrirEnOps") {
+        abrirEnOps(msg.supabase_id);
     } else if (msg.action === "inspeccionarNextfleet") {
         inspeccionarNextfleet(msg.id).then(sendResponse);
         return true;

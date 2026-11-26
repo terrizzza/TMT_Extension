@@ -33,11 +33,14 @@ function isOutlookDomain() {
 let tmtActivo = true;
 
 // Inicialización al cargar la página
-chrome.storage.sync.get({ tmtActivo: true, enableOutlookAutoNg: true, opsVerEnNextfleet: true }, (cfg) => {
+let buscarEnOpsActivo = true;
+
+chrome.storage.sync.get({ tmtActivo: true, enableOutlookAutoNg: true, opsVerEnNextfleet: true, enableBuscarEnOps: true }, (cfg) => {
     tmtActivo = cfg.tmtActivo;
+    buscarEnOpsActivo = cfg.enableBuscarEnOps;
     if (!tmtActivo) return;
     main(cfg);
-    if (cfg.opsVerEnNextfleet) iniciarPuenteOps();
+    iniciarPuenteOps(cfg);
 });
 
 function main(cfg) {
@@ -132,6 +135,8 @@ chrome.runtime.onMessage.addListener((msg) => {
                 runAutoNg();
             }
         });
+    } else if (msg.action === "buscar-en-ops") {
+        if (buscarEnOpsActivo && window.BuscadorOps) window.BuscadorOps.escanear();
     } else if (msg.action === "fixMatriculaCommand") {
         if (window.NGCPTBar && typeof window.NGCPTBar.fixMatricula === "function") {
             window.NGCPTBar.fixMatricula();
@@ -157,17 +162,41 @@ chrome.runtime.onMessage.addListener((msg) => {
     }
 });
 
-// Puente Movidis Ops -> NextFleet: la web detecta TMT por data-tmt y pide inspeccionar una OR por postMessage
-function iniciarPuenteOps() {
+// Puente con la web de Movidis Ops (misma pestaña): marca data-tmt, recibe peticiones de la web y le reenvía las de TMT
+function iniciarPuenteOps(cfg) {
     if (!["ops.movidis.link", "localhost", "127.0.0.1"].includes(location.hostname)) return;
-    document.documentElement.dataset.tmt = "1";
-    window.addEventListener("message", (e) => {
-        if (e.source !== window || e.data?.type !== "TMT_INSPECCIONAR_NEXTFLEET") return;
-        const id = String(e.data.id ?? "").trim();
-        if (!/^\d{1,10}$/.test(id)) return;
-        chrome.runtime.sendMessage({ action: "inspeccionarNextfleet", id }, (encontrada) => {
-            if (!encontrada) alert("No hay ninguna pestaña de NextFleet abierta. Ábrela e inicia sesión primero.");
+
+    if (cfg.opsVerEnNextfleet) {
+        document.documentElement.dataset.tmt = "1";
+        window.addEventListener("message", (e) => {
+            if (e.source !== window || e.data?.type !== "TMT_INSPECCIONAR_NEXTFLEET") return;
+            const id = String(e.data.id ?? "").trim();
+            if (!/^\d{1,10}$/.test(id)) return;
+            chrome.runtime.sendMessage({ action: "inspeccionarNextfleet", id }, (encontrada) => {
+                if (!encontrada) alert("No hay ninguna pestaña de NextFleet abierta. Ábrela e inicia sesión primero.");
+            });
         });
+    }
+
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+        if (msg.action === "abrirOrdenOps") {
+            window.postMessage({ type: "TMT_ABRIR_ORDEN", supabase_id: msg.supabase_id }, location.origin);
+        } else if (msg.action === "consultarOps") {
+            const peticion = crypto.randomUUID();
+            const alResponder = (e) => {
+                if (e.source !== window || e.data?.type !== "TMT_RESULTADO_ORDENES" || e.data.peticion !== peticion) return;
+                window.removeEventListener("message", alResponder);
+                clearTimeout(espera);
+                sendResponse({ ordenes: e.data.ordenes || [], error: e.data.error });
+            };
+            const espera = setTimeout(() => {
+                window.removeEventListener("message", alResponder);
+                sendResponse({ sinOps: true });
+            }, 4000);
+            window.addEventListener("message", alResponder);
+            window.postMessage({ type: "TMT_BUSCAR_ORDENES", peticion, matriculas: msg.matriculas, ids: msg.ids }, location.origin);
+            return true;
+        }
     });
 }
 

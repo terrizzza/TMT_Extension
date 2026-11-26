@@ -39,6 +39,9 @@
         "mac": "MacCtrl+Shift+3"
       },
       "description": "AutoNG: Abrir orden de Northgate seleccionada"
+    },
+    "buscar-en-ops": {
+      "description": "Buscar en Ops las matrículas e IDs de la página"
     }
   },
   "options_page": "options.html",
@@ -51,6 +54,7 @@
         "ngcpt_bar.js",
         "nextfleet_bar.js",
         "outlook_autong.js",
+        "buscador_ops.js",
         "content.js"
       ]
     },
@@ -68,7 +72,8 @@
   "web_accessible_resources": [
     {
       "resources": [
-        "ng_main_bridge.js"
+        "ng_main_bridge.js",
+        "iconos/*"
       ],
       "matches": [
         "<all_urls>"
