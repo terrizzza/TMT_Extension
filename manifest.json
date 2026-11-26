@@ -8,7 +8,8 @@
     "contextMenus",
     "scripting",
     "storage",
-    "tabs"
+    "tabs",
+    "offscreen"
   ],
   "background": {
     "service_worker": "background.js"
@@ -92,5 +93,17 @@
       "128": "128.png"
     },
     "default_title": "TMT — Mostrar barra"
+  },
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "cross_origin_embedder_policy": {
+    "value": "require-corp"
+  },
+  "cross_origin_opener_policy": {
+    "value": "same-origin"
   }
 }

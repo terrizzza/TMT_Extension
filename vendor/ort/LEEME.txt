@@ -1,0 +1,2 @@
+onnxruntime-web 1.31.1 (Microsoft, licencia MIT) - https://github.com/microsoft/onnxruntime
+Solo los ficheros necesarios para el backend WebAssembly: ort.wasm.min.js, ort-wasm-simd-threaded.mjs y .wasm.

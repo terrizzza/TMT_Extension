@@ -39,11 +39,21 @@ async function buscarPestanaOps() {
     return pestanas.find(t => t.url.startsWith("https://ops.movidis.link/")) || pestanas.find(t => t.url.startsWith("http://localhost:5173/"));
 }
 
+// Caché compartida entre pestañas para no repetir consultas a Supabase: la misma matrícula/ID
+// se pide como mucho una vez cada 5 minutos. En storage.session porque el service worker se
+// apaga a los ~30 s de inactividad y una variable en memoria se perdería
+const CACHE_OPS_MS = 5 * 60 * 1000;
+
 async function consultarOps(matriculas, ids) {
+    const clave = "ops:" + JSON.stringify([[...matriculas].sort(), [...ids].sort()]);
+    const { [clave]: guardado } = await chrome.storage.session.get(clave);
+    if (guardado && Date.now() - guardado.cuando < CACHE_OPS_MS) return guardado.respuesta;
     const ops = await buscarPestanaOps();
     if (!ops) return { sinOps: true };
     try {
-        return await chrome.tabs.sendMessage(ops.id, { action: "consultarOps", matriculas, ids });
+        const respuesta = await chrome.tabs.sendMessage(ops.id, { action: "consultarOps", matriculas, ids });
+        if (respuesta && !respuesta.sinOps && !respuesta.error) chrome.storage.session.set({ [clave]: { cuando: Date.now(), respuesta } });
+        return respuesta;
     } catch {
         return { sinOps: true };
     }
@@ -55,6 +65,32 @@ async function abrirEnOps(supabaseId) {
     await chrome.tabs.update(ops.id, { active: true });
     await chrome.windows.update(ops.windowId, { focused: true });
     chrome.tabs.sendMessage(ops.id, { action: "abrirOrdenOps", supabase_id: supabaseId }).catch(() => {});
+}
+
+// Matrículas en fotos: los modelos ONNX se ejecutan en un documento offscreen (los service workers no pueden con WebAssembly + DOM)
+const fotosLeidas = new Map();
+let creandoOffscreen = null;
+
+async function asegurarOffscreen() {
+    if (await chrome.offscreen.hasDocument()) return;
+    creandoOffscreen ??= chrome.offscreen.createDocument({
+        url: "ocr/offscreen.html",
+        reasons: ["WORKERS"],
+        justification: "Reconocer matrículas en fotos con modelos ONNX en WebAssembly"
+    }).finally(() => { creandoOffscreen = null; });
+    await creandoOffscreen;
+}
+
+async function leerMatriculasFoto(url) {
+    if (fotosLeidas.has(url)) return fotosLeidas.get(url);
+    try {
+        await asegurarOffscreen();
+        const resultado = await chrome.runtime.sendMessage({ destino: "offscreen", action: "leerMatriculasFoto", url });
+        if (resultado && !resultado.error && !url.startsWith("data:")) fotosLeidas.set(url, resultado);
+        return resultado || { error: "Sin respuesta del lector" };
+    } catch (e) {
+        return { error: String(e?.message || e) };
+    }
 }
 
 // Al devolver el foco a la pestaña del explorador haciendo clic en ella, actualizar la lista de archivos
@@ -109,6 +145,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         chrome.tabs.create({ url: msg.url });
     } else if (msg.action === "buscarEnOps") {
         consultarOps(msg.matriculas, msg.ids).then(sendResponse);
+        return true;
+    } else if (msg.action === "leerMatriculasFoto") {
+        leerMatriculasFoto(msg.url).then(sendResponse);
         return true;
     } else if (msg.action === "abrirEnOps") {
         abrirEnOps(msg.supabase_id);

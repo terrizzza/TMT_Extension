@@ -221,6 +221,28 @@
 
             <section class="card">
                 <div class="card-header">
+                    <h2>Buscar en Ops</h2>
+                    <span class="atajo" data-comando="buscar-en-ops"></span>
+                    <button class="boton boton-cabecera" type="button" data-cambiar-atajos>Cambiar atajo</button>
+                </div>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Activar «Buscar en Ops»</span>
+                        <span class="setting-desc">Con el atajo, oscurece la página e ilumina las matrículas e IDs de NextFleet (WhatsApp, Callbell, correo…). Al clicar una, muestra su orden de Ops con el técnico, el estado y accesos a NextFleet, Ops y Northgate. Necesita Ops abierto; cada matrícula se consulta como mucho una vez cada 5 minutos.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableBuscarEnOps"><span></span></span>
+                </label>
+                <label class="ajuste">
+                    <div class="ajuste-texto">
+                        <span class="setting-title">Leer matrículas en fotos</span>
+                        <span class="setting-desc">Analiza también las fotos de la página e ilumina la matrícula sobre la foto. En las fotos solo se buscan matrículas. Todo se procesa en tu ordenador, sin enviar las fotos a ningún sitio.</span>
+                    </div>
+                    <span class="switch"><input type="checkbox" data-ajuste="enableFotosOps"><span></span></span>
+                </label>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
                     <img src="iconos/nextfleet.png" alt="">
                     <h2>NextFleet</h2>
                     <span class="ambito">nextfleet.servicenext.eu</span>
@@ -283,7 +305,7 @@
             <section class="card">
                 <div class="card-header">
                     <h2>Comandos</h2>
-                    <button id="cambiarAtajos" class="boton boton-cabecera" type="button">Cambiar atajos</button>
+                    <button class="boton boton-cabecera" type="button" data-cambiar-atajos>Cambiar atajos</button>
                 </div>
                 <div class="ajuste sin-interruptor">
                     <div class="ajuste-texto">
@@ -291,13 +313,6 @@
                         <span class="setting-desc">Muestra u oculta la barra de TMT en NextFleet y Northgate.</span>
                     </div>
                 </div>
-                <label class="ajuste">
-                    <div class="ajuste-texto">
-                        <span class="setting-title">Buscar en Ops <span class="atajo" data-comando="buscar-en-ops"></span></span>
-                        <span class="setting-desc">Lee la página (WhatsApp, Callbell, correo…), detecta matrículas e IDs de NextFleet y muestra las órdenes de Ops que coinciden, con accesos a NextFleet, Northgate y Ops. Necesita Ops abierto.</span>
-                    </div>
-                    <span class="switch"><input type="checkbox" data-ajuste="enableBuscarEnOps"><span></span></span>
-                </label>
                 <label class="ajuste">
                     <div class="ajuste-texto">
                         <span class="setting-title">AutoDate <span class="atajo" data-comando="auto-date"></span></span>

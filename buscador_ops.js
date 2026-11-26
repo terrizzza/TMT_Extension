@@ -5,6 +5,8 @@
  * o guion) e IDs de NextFleet (5 dígitos) que haya en todo el DOM. Al hacer clic en una,
  * se consulta en la pestaña de Movidis Ops abierta y aparece una mini ficha in situ con
  * los datos de la orden y accesos a NextFleet, Ops y Northgate.
+ * Las fotos de la página se analizan en segundo plano (ocr/offscreen.js) y sus matrículas
+ * se iluminan encima de la propia foto según van saliendo.
  */
 
 window.BuscadorOps = (function () {
@@ -19,6 +21,7 @@ window.BuscadorOps = (function () {
     // 5 dígitos sueltos: no pegados a letras/dígitos ni dentro de importes (12.345,67)
     const RE_ID = /(?<![\p{L}\d]|\d[.,])\d{5}(?![\p{L}\d]|[.,]\d)/gu;
     const MAX_FOCOS = 300;
+    const MAX_FOTOS = 20;
 
     function coincidencias(texto) {
         const lista = [];
@@ -40,9 +43,11 @@ window.BuscadorOps = (function () {
     }
 
     // Recorre todo el DOM (también texto oculto, shadow roots abiertos e iframes del mismo origen)
-    // y devuelve un foco por coincidencia: un Range para texto o el propio campo para inputs
+    // y devuelve un foco por coincidencia (un Range para texto o el propio campo para inputs)
+    // y las fotos con tamaño suficiente para buscar matrículas en ellas
     function localizarFocos() {
         const focos = [];
+        const fotos = [];
         const pendientes = [document.body];
         while (pendientes.length && focos.length < MAX_FOCOS) {
             const nodoRaiz = pendientes.pop();
@@ -67,14 +72,43 @@ window.BuscadorOps = (function () {
                 if (nodo.tagName === "IFRAME") {
                     try { pendientes.push(nodo.contentDocument?.body); } catch { /* iframe de otro origen */ }
                 }
+                if (nodo.tagName === "IMG" && esFotoAnalizable(nodo)) fotos.push(nodo);
             }
         }
-        return focos;
+        // Primero las visibles en pantalla
+        fotos.sort((a, b) => Number(enPantalla(b)) - Number(enPantalla(a)));
+        return { focos, fotos: fotos.slice(0, MAX_FOTOS) };
+    }
+
+    function esFotoAnalizable(img) {
+        const r = img.getBoundingClientRect();
+        return img.complete && img.naturalWidth >= 160 && img.naturalHeight >= 100 && r.width >= 60 && r.height >= 40
+            && /^(https?|blob|data):/.test(img.currentSrc || img.src);
+    }
+
+    function enPantalla(el) {
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+    }
+
+    // Caja de la matrícula (píxeles de la imagen original) en pantalla, teniendo en cuenta object-fit
+    function rectanguloEnFoto(img, caja) {
+        const r = img.getBoundingClientRect();
+        const nw = img.naturalWidth, nh = img.naturalHeight;
+        const ajuste = getComputedStyle(img).objectFit;
+        let ex = r.width / nw, ey = r.height / nh;
+        if (ajuste === "contain" || ajuste === "scale-down") ex = ey = Math.min(ex, ey, ajuste === "scale-down" ? 1 : Infinity);
+        else if (ajuste === "cover") ex = ey = Math.max(ex, ey);
+        else if (ajuste === "none") ex = ey = 1;
+        const ox = r.left + (r.width - nw * ex) / 2, oy = r.top + (r.height - nh * ey) / 2;
+        const x1 = Math.max(r.left, ox + caja.x1 * ex), y1 = Math.max(r.top, oy + caja.y1 * ey);
+        const x2 = Math.min(r.right, ox + caja.x2 * ex), y2 = Math.min(r.bottom, oy + caja.y2 * ey);
+        return { left: x1, top: y1, width: Math.max(0, x2 - x1), height: Math.max(0, y2 - y1) };
     }
 
     // Rectángulo en coordenadas de la ventana principal (los iframes suman su desplazamiento)
     function rectanguloDe(foco) {
-        const r = (foco.rango || foco.elemento).getBoundingClientRect();
+        const r = foco.caja ? rectanguloEnFoto(foco.elemento, foco.caja) : (foco.rango || foco.elemento).getBoundingClientRect();
         let x = r.left, y = r.top;
         let vista = (foco.rango ? foco.rango.startContainer.ownerDocument : foco.elemento.ownerDocument).defaultView;
         while (vista && vista !== window && vista.frameElement) {
@@ -99,7 +133,7 @@ window.BuscadorOps = (function () {
     let focos = [];
     let ficha = null;
     let fotograma = 0;
-    const cache = new Map();
+    let fotosPendientes = 0;
 
     const ESTILOS = `
         :host { all: initial; }
@@ -121,6 +155,11 @@ window.BuscadorOps = (function () {
             position: fixed; border-radius: 6px; cursor: pointer; pointer-events: auto;
             box-shadow: 0 0 0 2px #fff, 0 0 14px 4px rgba(110, 91, 255, .9), 0 0 26px 8px rgba(255, 79, 154, .55);
             animation: latir 1.4s ease-in-out infinite alternate;
+        }
+        .foco.de-foto::after {
+            content: attr(data-texto); position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+            padding: 2px 8px; border-radius: 6px; white-space: nowrap;
+            background: rgba(18, 20, 30, .9); color: #fff; font: 700 12px ui-monospace, Menlo, monospace; letter-spacing: .05em;
         }
         .foco:hover, .foco.activo { box-shadow: 0 0 0 3px #ffd23f, 0 0 18px 6px rgba(255, 210, 63, .9); animation: none; }
         .foco:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
@@ -187,7 +226,14 @@ window.BuscadorOps = (function () {
         .btn-acceso-directo:disabled { opacity: .4; cursor: default; transform: none; background: #f0f9ff; color: #0284c7; border-color: #bae6fd; box-shadow: none; }
         .btn-acceso-directo img { width: 16px; height: 16px; border-radius: 3px; }
 
-        .orden.cerrada { padding: 7px 16px; gap: 0; background: #f8fafc; flex-direction: row; align-items: center; justify-content: space-between; }
+        .orden.cerrada { padding: 7px 16px; gap: 10px; flex-direction: row; align-items: center; justify-content: space-between; color: #fff; border-bottom-color: rgba(255,255,255,.12); }
+        .orden.cerrada.terminada { background: #737373; }
+        .orden.cerrada.rechazada { background: #193869; }
+        .orden.cerrada .izquierda { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .orden.cerrada .meta { color: rgba(255,255,255,.88); }
+        .orden.cerrada .meta b { color: #fff; font-weight: 700; }
+        .orden.cerrada .status-pill-modern { background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.35); }
+        .orden.cerrada .status-dot { background: #fff; box-shadow: none; }
         .orden.cerrada .fila { flex-wrap: nowrap; gap: 5px; }
         .orden.cerrada .plate-badge { height: 21px; border-width: 1px; box-shadow: none; }
         .orden.cerrada .plate-badge-text { font-size: 11.5px; padding: 0 5px; letter-spacing: .03em; }
@@ -228,17 +274,68 @@ window.BuscadorOps = (function () {
         raiz.querySelector(".salir").addEventListener("click", salir);
         document.documentElement.appendChild(host);
 
-        focos = localizarFocos();
-        const unicas = new Set(focos.map(f => f.valor)).size;
-        raiz.querySelector(".pildora").textContent = focos.length
-            ? `${unicas} ${unicas === 1 ? "coincidencia" : "coincidencias"} · haz clic en una · × para salir`
-            : "No hay matrículas ni IDs de NextFleet en esta página";
+        const encontrado = localizarFocos();
+        focos = encontrado.focos;
+        fotosPendientes = 0;
 
         EVENTOS_BLOQUEADOS.forEach((tipo) => window.addEventListener(tipo, bloquearInteraccion, true));
         window.addEventListener("scroll", programarDibujo, true);
         window.addEventListener("resize", programarDibujo);
         dibujar();
-        if (!focos.length) setTimeout(() => { if (host && !ficha) salir(); }, 2200);
+
+        const sesion = host;
+        chrome.storage.sync.get({ enableFotosOps: true }, ({ enableFotosOps }) => {
+            if (host !== sesion) return;
+            if (enableFotosOps) analizarFotos(encontrado.fotos, sesion);
+            actualizarPildora();
+        });
+    }
+
+    function actualizarPildora() {
+        if (!raiz) return;
+        const unicas = new Set(focos.map(f => f.valor)).size;
+        const partes = [];
+        if (unicas) partes.push(`${unicas} ${unicas === 1 ? "coincidencia" : "coincidencias"} · haz clic en una`);
+        if (fotosPendientes) partes.push(`analizando ${fotosPendientes} ${fotosPendientes === 1 ? "foto" : "fotos"}…`);
+        if (!partes.length) partes.push("No hay matrículas ni IDs de NextFleet en esta página");
+        partes.push("× para salir");
+        raiz.querySelector(".pildora").textContent = partes.join(" · ");
+        if (!unicas && !fotosPendientes) setTimeout(() => { if (raiz && !focos.length && !fotosPendientes && !ficha) salir(); }, 2200);
+    }
+
+    // Cada foto se manda al lector de matrículas de la extensión; sus resultados se añaden como focos según llegan
+    function analizarFotos(fotos, sesion) {
+        fotosPendientes = fotos.length;
+        for (const img of fotos) {
+            urlLegible(img.currentSrc || img.src)
+                .then((url) => new Promise((r) => chrome.runtime.sendMessage({ action: "leerMatriculasFoto", url }, (res) => r(chrome.runtime.lastError ? null : res))))
+                .catch(() => null)
+                .then((res) => {
+                    if (host !== sesion) return;
+                    fotosPendientes--;
+                    for (const m of res?.matriculas || []) {
+                        // La caja llega en píxeles de la imagen descargada; se reescala por si la mostrada tiene otra resolución
+                        const ex = img.naturalWidth / (res.original?.ancho || img.naturalWidth);
+                        const ey = img.naturalHeight / (res.original?.alto || img.naturalHeight);
+                        const caja = { x1: m.caja.x1 * ex, y1: m.caja.y1 * ey, x2: m.caja.x2 * ex, y2: m.caja.y2 * ey };
+                        focos.push({ tipo: "matricula", valor: m.matricula, elemento: img, caja, deFoto: true });
+                    }
+                    actualizarPildora();
+                    dibujar();
+                });
+        }
+    }
+
+    // Las blob: solo existen dentro de la página: se convierten a data: para que la extensión pueda leerlas
+    async function urlLegible(url) {
+        if (!url.startsWith("blob:")) return url;
+        const blob = await (await fetch(url)).blob();
+        return await new Promise((r, f) => {
+            const lector = new FileReader();
+            lector.onload = () => r(lector.result);
+            lector.onerror = f;
+            lector.readAsDataURL(blob);
+        });
     }
 
     function salir() {
@@ -249,6 +346,7 @@ window.BuscadorOps = (function () {
         host?.remove();
         host = raiz = ficha = null;
         focos = [];
+        fotosPendientes = 0;
     }
 
     function programarDibujo() {
@@ -270,10 +368,11 @@ window.BuscadorOps = (function () {
             const x = r.x - margen, y = r.y - margen, an = r.ancho + margen * 2, al = r.alto + margen * 2;
             huecos += `M${x + 6},${y}h${an - 12}a6,6 0 0 1 6,6v${al - 12}a6,6 0 0 1 -6,6h${-(an - 12)}a6,6 0 0 1 -6,-6v${-(al - 12)}a6,6 0 0 1 6,-6z`;
             const boton = document.createElement("div");
-            boton.className = "foco" + (foco === activo ? " activo" : "");
+            boton.className = "foco" + (foco === activo ? " activo" : "") + (foco.deFoto ? " de-foto" : "");
+            if (foco.deFoto) boton.dataset.texto = foco.valor;
             boton.setAttribute("role", "button");
             boton.tabIndex = 0;
-            boton.title = foco.tipo === "id" ? `Ver OR ${foco.valor} en Ops` : `Ver matrícula ${foco.valor} en Ops`;
+            boton.title = foco.tipo === "id" ? `Ver OR ${foco.valor} en Ops` : `Ver matrícula ${foco.valor} en Ops${foco.deFoto ? " (leída de la foto)" : ""}`;
             boton.style.cssText = `left:${x}px;top:${y}px;width:${an}px;height:${al}px;`;
             boton.addEventListener("click", () => abrirFicha(foco));
             boton.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") abrirFicha(foco); });
@@ -330,9 +429,8 @@ window.BuscadorOps = (function () {
         if (ficha?.div === div) colocarFicha();
     }
 
+    // La caché vive en el service worker (compartida entre pestañas, 5 min): aquí solo se pide
     function consultar(foco, div) {
-        const clave = `${foco.tipo}:${foco.valor}`;
-        if (cache.has(clave)) return pintarFicha(div, cache.get(clave), foco);
         estadoFicha(div, `Buscando ${foco.valor} en Ops…`);
         const peticion = foco.tipo === "id" ? { matriculas: [], ids: [foco.valor] } : { matriculas: [foco.valor], ids: [] };
         chrome.runtime.sendMessage({ action: "buscarEnOps", ...peticion }, (res) => {
@@ -340,7 +438,6 @@ window.BuscadorOps = (function () {
             if (chrome.runtime.lastError || !res) return estadoFicha(div, "No se pudo contactar con Ops.");
             if (res.sinOps) return estadoFicha(div, "Abre Movidis Ops en una pestaña e inicia sesión.");
             if (res.error) return estadoFicha(div, `Ops devolvió un error: ${res.error}`);
-            cache.set(clave, res.ordenes);
             pintarFicha(div, res.ordenes, foco);
         });
     }
@@ -460,10 +557,15 @@ window.BuscadorOps = (function () {
         return fila;
     }
 
+    // Mismos colores que las filas cerradas de la tabla de Ops (--estado-terminado-bg / --estado-rechazada-bg)
     function ordenCerrada(o) {
-        const fila = el("div", "orden cerrada");
-        const izquierda = el("div", "fila");
-        izquierda.append(placa("nf", o.id), placa("e", o.matricula), pildoraEstado(o.estado), el("span", "meta", o.fecha || ""));
+        const fila = el("div", `orden cerrada ${claseEstado(o.estado) || "terminada"}`);
+        const izquierda = el("div", "izquierda");
+        const placas = el("div", "fila");
+        placas.append(placa("nf", o.id), placa("e", o.matricula), pildoraEstado(o.estado));
+        const meta = el("span", "meta");
+        meta.append(el("b", "", o.tecnico || "Sin técnico"), ` · ${[o.flota, o.fecha].filter(Boolean).join(" · ")}`);
+        izquierda.append(placas, meta);
         fila.append(izquierda, botonesOrden(o, el("span")));
         return fila;
     }

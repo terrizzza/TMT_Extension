@@ -55,9 +55,9 @@ document.addEventListener("DOMContentLoaded", () => {
     pintarAtajos();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) pintarAtajos(); });
 
-    document.getElementById("cambiarAtajos").addEventListener("click", () => {
+    document.querySelectorAll("[data-cambiar-atajos]").forEach((boton) => boton.addEventListener("click", () => {
         chrome.tabs.create({ url: "chrome://extensions/shortcuts" });
-    });
+    }));
 
     //
     // === POSICIÓN DE BARRA ===

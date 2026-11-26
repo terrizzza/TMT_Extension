@@ -1,0 +1,4 @@
+detector_matriculas.onnx: yolo-v9-t-640-license-plates-end2end de open-image-models (MIT)
+  https://github.com/ankandrew/open-image-models  (licencia de los pesos no indicada por el autor; basado en YOLOv9)
+ocr_matriculas.onnx: cct_xs_v2_global de fast-plate-ocr (MIT)
+  https://github.com/ankandrew/fast-plate-ocr  (alfabeto 0-9A-Z, 10 posiciones, entrada RGB 128x64 uint8)
