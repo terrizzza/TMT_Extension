@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   MdCheck,
   MdCloudDownload,
+  MdCompress,
   MdDeleteSweep,
   MdFolderOpen,
   MdFullscreen,
@@ -18,6 +19,7 @@ import "./App.scss";
 import FileManager from "./FileManager/FileManager";
 import FullscreenViewer from "./components/FullscreenViewer/FullscreenViewer";
 import {
+  compressImageFile,
   createFolder,
   ensurePermission,
   getDirByPath,
@@ -35,6 +37,9 @@ const imageExt = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "svg", "avif"];
 const videoExt = ["mp4", "webm", "mov"];
 const audioExt = ["mp3", "wav", "m4a", "ogg"];
 const frameExt = ["pdf", "txt", "log", "json", "md", "csv"];
+
+const MAX_IMG_BYTES = 499 * 1024;
+const compressibleExt = ["jpg", "jpeg", "png", "webp"];
 
 const extOf = (name) => name.split(".").pop().toLowerCase();
 
@@ -440,6 +445,38 @@ function App() {
     }
   };
 
+  // Reduce a <= 499 KB las imágenes de la carpeta actual que lo superen (deshacible)
+  const fixImageWeight = async () => {
+    const targets = files.filter(
+      (f) =>
+        !f.isDirectory &&
+        f.path === `${currentPath}/${f.name}` &&
+        compressibleExt.includes(extOf(f.name)) &&
+        f.size > MAX_IMG_BYTES
+    );
+    if (targets.length === 0) {
+      setError("Ninguna imagen supera 499 KB");
+      return;
+    }
+    const backup = await backupItems(targets);
+    const failed = [];
+    await run(async () => {
+      for (const f of targets) {
+        try {
+          await compressImageFile(f.handle, MAX_IMG_BYTES);
+        } catch (e) {
+          failed.push(f.name);
+        }
+      }
+      if (failed.length) throw new Error(`No se pudieron reducir: ${failed.join(", ")}`);
+    });
+    pushUndo({
+      type: "fixWeight",
+      description: `Corregir peso (${targets.length} imágenes)`,
+      restore: () => restoreBackup(backup),
+    });
+  };
+
   const handleCreateFolderBtn = () => {
     if (actionTriggerRef.current) {
       actionTriggerRef.current.show("createFolder");
@@ -562,6 +599,16 @@ function App() {
           >
             <MdDeleteSweep size={23} />
             <span>Vaciar carpeta</span>
+          </button>
+
+          <button
+            className="action-btn"
+            onClick={fixImageWeight}
+            disabled={!root || needsPermission || currentFolderFilesCount === 0}
+            title="Reducir a máx. 499 KB las imágenes (jpg, png, webp) de esta carpeta (deshacible)"
+          >
+            <MdCompress size={20} />
+            <span>Corregir peso</span>
           </button>
         </div>
 

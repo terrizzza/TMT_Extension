@@ -376,3 +376,37 @@ export const rotateImageFile = async (fileHandle, degrees = 90) => {
   return { newFileObj, blob };
 };
 
+
+// Recomprime/reescala una imagen (jpg, png, webp) hasta que pese <= maxBytes, conservando formato
+export const compressImageFile = async (fileHandle, maxBytes) => {
+  const file = await fileHandle.getFile();
+  if (file.size <= maxBytes) return false;
+  const ext = file.name.split(".").pop().toLowerCase();
+  const mimeType = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+  const source = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  let scale = 1;
+  let blob;
+  try {
+    for (let i = 0; i < 30; i++) {
+      canvas.width = Math.max(1, Math.round(source.width * scale));
+      canvas.height = Math.max(1, Math.round(source.height * scale));
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+      // PNG no tiene calidad: solo se reduce tamaño. JPG/WebP: baja calidad hasta 0.6 antes de reescalar.
+      for (const q of mimeType === "image/png" ? [undefined] : [0.85, 0.75, 0.6]) {
+        blob = await new Promise((r) => canvas.toBlob(r, mimeType, q));
+        if (blob && blob.size <= maxBytes) break;
+      }
+      if (blob && blob.size <= maxBytes) break;
+      scale *= 0.8;
+    }
+  } finally {
+    source.close();
+  }
+  if (!blob || blob.size > maxBytes) throw new Error(`No se pudo reducir «${file.name}»`);
+  const writable = await fileHandle.createWritable();
+  await writable.write(blob);
+  await writable.close();
+  return true;
+};
