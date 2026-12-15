@@ -1,712 +1,120 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+/* TMT - NextFleet: reorganización (no restyling). Se carga desde nextfleet_tema.js; NextFleet usa estilos inline, de ahí los !important. */
 
-/* TMT - NextFleet: tema moderno. Mantiene paleta (marino #011128, pizarra #2f3946, naranja #ed8600) y disposición.
-   NextFleet usa muchos estilos inline, de ahí los !important. */
+/* ---------- Menú lateral siempre plegado (nextfleet_tema.js lo pliega): sin botón de desplegar, iconos más grandes y centrados ---------- */
+#headerApp .header_item1 { display: none !important; }
+.menuApp .menu_opcion_pq li > div { display: flex !important; justify-content: center !important; align-items: center !important; padding: 8px 0 !important; }
+.menuApp .menu_opcion_pq .material-symbols-outlined { font-size: 29px !important; width: auto !important; height: auto !important; }
+/* Nombre bajo cada icono (el texto ya está en el DOM, NextFleet lo oculta con font-size 0); los largos se acortan */
+.menuApp .menu_opcion_pq li > div { flex-direction: column; gap: 3px; font-size: 9px !important; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; line-height: 1.1; text-align: center; }
+.menuApp .menu_opcion_pq li > div:has(> [title="Configuraciones"]),
+.menuApp .menu_opcion_pq li > div:has(> [title="Mi empresa"]),
+.menuApp .menu_opcion_pq li > div:has(> [title="Cerrar sesión"]) { font-size: 0 !important; }
+.menuApp .menu_opcion_pq li > div:has(> [title="Configuraciones"])::after { content: "Ajustes"; font-size: 9px; }
+.menuApp .menu_opcion_pq li > div:has(> [title="Mi empresa"])::after { content: "Empresa"; font-size: 9px; }
+.menuApp .menu_opcion_pq li > div:has(> [title="Cerrar sesión"])::after { content: "Salir"; font-size: 9px; }
 
-:root {
-    --tmt-naranja: #ed8600;
-    --tmt-naranja-suave: rgba(237, 134, 0, .12);
-    --tmt-marino: #011128;
-    --tmt-pizarra: #2f3946;
-    --tmt-fondo: #f4f5f8;
-    --tmt-borde: #e4e7ec;
-    --tmt-texto: #101828;
-    --tmt-texto-2: #475467;
-    --tmt-radio: 12px;
-    --tmt-sombra: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 16px rgba(16, 24, 40, .06);
-    --tmt-sombra-alta: 0 12px 40px rgba(1, 17, 40, .18);
-    --tmt-curva: cubic-bezier(.2, .8, .2, 1);
-}
+/* ---------- Cabecera gris-azul fuera cuando solo lleva el botón del menú (en otras pantallas, como inspección, se queda) ---------- */
+#headerApp:not(:has(> :not(.header_item1))) { display: none !important; }
+.containerApp:has(> #headerApp):not(:has(> #headerApp > :not(.header_item1))) > .bodyApp { height: 100% !important; }
 
-/* ---------- Base y legibilidad ---------- */
-:root {
-    --TamanyoFuenteAppPrincipal: 15px;
-    --FuenteAppPrincipal: "Poppins", system-ui, sans-serif;
-    --ColorFuenteAppPrincipal: var(--tmt-texto);
+/* ---------- Listado: contorno de la fila bajo el ratón ---------- */
+.table-hover > tbody > tr:hover { outline: 2px solid #ed8600; outline-offset: -2px; }
+/* Acción: los iconos se sustituyen por un botón "Opciones" con menú (nextfleet_tema.js) */
+.table tbody td > .titulo-Pagina.input-group:has(> .botonAccion):has(+ .tmt-opciones) { display: none !important; }
+button.tmt-opciones {
+    display: inline-flex; align-items: center; gap: 2px; height: 30px; padding: 0 6px 0 10px;
+    background: #fff; border: 1px solid #b0b7c3; border-radius: 6px; font-size: 13px; font-weight: 600; color: #333; cursor: pointer;
 }
-body, .bodyApp, .offcanvas { font-size: 15px; font-weight: 500; color: var(--tmt-texto); }
-.limitarTamanyoTexto, .iconoAlineado, .dash_celda, .tabla_dashboard td, .nav-tabs .nav-link,
-.contenedor-buscador input, .txtInput .btn, .btn { font-weight: 500; }
-.dash_celda label, .dash_celda small, .tabla-info-Cabecera { color: var(--tmt-texto-2) !important; }
-.layaoutApp, .containerApp, .bodyApp { background: var(--tmt-fondo) !important; }
-.bodyApp { color: var(--tmt-texto); -webkit-font-smoothing: antialiased; }
-::selection { background: var(--tmt-naranja-suave); }
-* { scrollbar-width: thin; scrollbar-color: #c5cad3 transparent; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: #c5cad3; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
-::-webkit-scrollbar-thumb:hover { background-color: #98a0ad; }
-::-webkit-scrollbar-track { background: transparent; }
+button.tmt-opciones:hover, button.tmt-opciones:focus-visible { border-color: #ed8600; color: #ed8600; }
+button.tmt-opciones .material-symbols-outlined { font-size: 18px; }
+.tmt-opciones-menu {
+    position: fixed; z-index: 2000; min-width: 220px; padding: 4px; background: #fff;
+    border: 1px solid #b0b7c3; border-radius: 6px; box-shadow: 0 6px 20px rgba(0, 0, 0, .15);
+}
+.tmt-opciones-menu button {
+    display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; background: none; border: none; border-radius: 4px;
+    font-size: 14px; color: #222; text-align: left; cursor: pointer;
+}
+.tmt-opciones-menu button:hover:not(:disabled), .tmt-opciones-menu button:focus-visible { background: #fff3e0; outline: none; }
+.tmt-opciones-menu button:disabled { color: #aaa; cursor: default; }
+.tmt-opciones-menu button.tmt-peligro:not(:disabled) { color: #d32f2f; }
+.tmt-opciones-menu .material-symbols-outlined { font-size: 20px; }
 
-/* ---------- Menú lateral ---------- */
-.menuApp {
-    background: linear-gradient(180deg, #03183a 0%, var(--tmt-marino) 60%) !important;
-    box-shadow: 1px 0 0 rgba(255, 255, 255, .04), 4px 0 24px rgba(1, 17, 40, .25) !important;
-    z-index: 5;
-}
-.menuApp .menuLateral_divider { border-color: rgba(255, 255, 255, .07) !important; background: rgba(255, 255, 255, .07) !important; }
-.menuApp .opcion_menu {
-    position: relative;
-    border-radius: 10px !important;
-    margin: 2px 8px !important;
-    transition: background-color .2s var(--tmt-curva), color .2s var(--tmt-curva), transform .2s var(--tmt-curva) !important;
-}
-.menuApp .opcion_menu:hover {
-    background: rgba(255, 255, 255, .08) !important;
-    color: var(--tmt-naranja) !important;
-}
-.menuApp .opcion_menu:active { transform: scale(.96); }
-.menuApp .opcion_menu .material-symbols-outlined,
-.menuApp span.opcion_menu { transition: font-variation-settings .2s ease, color .2s ease !important; }
-.menuApp .opcion_menu:hover .material-symbols-outlined,
-.menuApp span.opcion_menu:hover { font-variation-settings: 'FILL' 1; }
-
-/* ---------- Cabecera ---------- */
-#headerApp.headerApp {
-    background: linear-gradient(90deg, var(--tmt-pizarra), #263040) !important;
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 2px 12px rgba(1, 17, 40, .15) !important;
-    position: relative;
-    z-index: 4;
-}
-#headerApp .header_item1 .material-symbols-outlined {
-    border-radius: 8px;
-    padding: 4px;
-    transition: background-color .2s ease;
-    cursor: pointer;
-}
-#headerApp .header_item1 .material-symbols-outlined:hover { background: rgba(255, 255, 255, .1); }
-
-/* ---------- Título de página ---------- */
-.barra-Superior-Pagina .titulo-Pagina { font-weight: 600 !important; letter-spacing: -.01em; color: var(--tmt-texto) !important; }
-.barra-Superior-Pagina .titulo-Pagina .material-symbols-outlined { color: var(--tmt-naranja) !important; }
-
-/* ---------- Controles: inputs, desplegables, buscadores ---------- */
-.contenedor-buscador .input-group,
-.txtInput.conBorde,
-.form-control, .form-select {
-    background: #fff !important;
-    border: 1px solid var(--tmt-borde) !important;
-    border-radius: 10px !important;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .04) !important;
-    overflow: hidden;
-    transition: border-color .2s ease, box-shadow .2s ease !important;
-}
-.contenedor-buscador .input-group:hover,
-.txtInput.conBorde:hover,
-.form-control:hover, .form-select:hover { border-color: #cdd2da !important; }
-.contenedor-buscador .input-group:focus-within,
-.txtInput.conBorde:focus-within,
-.form-control:focus, .form-select:focus {
-    border-color: var(--tmt-naranja) !important;
-    box-shadow: 0 0 0 4px var(--tmt-naranja-suave) !important;
-    outline: none !important;
-}
-.contenedor-buscador input::placeholder, .form-control::placeholder { color: #98a2b3 !important; }
-.contenedor-buscador input:focus { outline: none !important; }
-.txtInput.conBorde .btn,
-.txtInput.conBorde .btn-input-cerrar { border: none !important; }
-.dropdown-menu {
-    border: 1px solid var(--tmt-borde) !important;
-    border-radius: 12px !important;
-    box-shadow: var(--tmt-sombra-alta) !important;
-    padding: 6px !important;
-    animation: tmtAparecer .16s var(--tmt-curva);
-}
-.dropdown-item { border-radius: 8px !important; transition: background-color .15s ease !important; }
-.dropdown-item:hover, .dropdown-item:focus { background: var(--tmt-naranja-suave) !important; }
-
-/* ---------- Botones ---------- */
-.btn.conBorde,
-.barraHerramientasTabla .btn,
+/* ---------- Operaciones: barra superior ---------- */
+/* Leyenda de estados fuera */
+.bodyApp > div > div:has(> div > .elementoLeyendaOperaciones) { display: none !important; }
+.barra-Superior-Pagina:has(.botonResumenOperaciones) { display: flex !important; flex-direction: column; gap: 15px; height: auto !important; width: 100%; }
+.barra-Superior-Pagina:has(.botonResumenOperaciones) > .titulo-Pagina { display: none !important; }
+.filtros-Listas:has(.botonResumenOperaciones) > div { gap: 10px; }
+/* Buscadores a la derecha y más grandes */
+.filtros-Listas:has(.botonResumenOperaciones) > div > button.botonResumenOperaciones + div { margin-left: auto; }
+.filtros-Listas .contenedor-buscador { width: 340px !important; margin: 0 !important; }
+.filtros-Listas .contenedor-buscador .input-group { height: 56px; align-items: center; border: 1px solid #b0b7c3 !important; border-radius: 6px !important; overflow: hidden; }
+.filtros-Listas .contenedor-buscador input { font-size: 16px !important; height: 100%; }
+.filtros-Listas .btn-group[title="Limpiar filtros"] { height: 56px !important; width: 56px !important; margin: 0 !important; }
+/* Resumen: un único recuadro con el total sin asignar y los dos indicadores (número dentro del círculo) */
 .botonResumenOperaciones {
-    border-radius: 10px !important;
-    border: 1px solid var(--tmt-borde) !important;
-    background-color: #fff;
-    transition: transform .15s var(--tmt-curva), box-shadow .2s ease, border-color .2s ease, background-color .2s ease !important;
+    display: flex !important; align-items: center; height: 56px !important; margin: 0 !important; padding: 0 10px 0 20px !important;
+    background: #fff !important; border: 1px solid #b0b7c3 !important; border-radius: 6px !important;
 }
-.btn.conBorde:hover:not(.disabled),
-.barraHerramientasTabla .btn:hover {
-    border-color: #cdd2da !important;
-    box-shadow: 0 4px 12px rgba(16, 24, 40, .08) !important;
-    transform: translateY(-1px);
-}
-.btn.conBorde:active:not(.disabled) { transform: translateY(0) scale(.97); }
-.botonResumenOperaciones { box-shadow: var(--tmt-sombra) !important; font-weight: 500; }
-.botonResumenOperaciones .CentradoVertical { white-space: nowrap; }
-.coloresBotonNuevo, .btn.coloresBotonNuevo {
-    border-radius: 10px !important;
-    background: linear-gradient(180deg, #f59a1f, var(--tmt-naranja)) !important;
-    border-color: transparent !important;
-    color: #fff !important;
-    font-weight: 600 !important;
-    box-shadow: 0 4px 14px rgba(237, 134, 0, .35) !important;
-}
-.coloresBotonNuevo:hover { box-shadow: 0 6px 20px rgba(237, 134, 0, .45) !important; filter: brightness(1.04); }
-.btn-primary {
-    background: var(--tmt-naranja) !important;
-    border-color: var(--tmt-naranja) !important;
-    border-radius: 10px !important;
-}
-.btn-primary:hover { background: #dc7c00 !important; }
-.btn-cancelar { border-radius: 10px !important; }
+.botonResumenOperaciones:hover { border-color: #ed8600 !important; }
+.botonResumenOperaciones > div { align-items: center; gap: 8px !important; height: auto !important; }
+.botonResumenOperaciones .elementoLeyendaOperaciones { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.botonResumenOperaciones .elementoLeyendaOperaciones:first-child { margin-right: 8px; }
+.botonResumenOperaciones .CentradoVertical { width: auto !important; }
+.botonResumenOperaciones .elementoLeyendaOperaciones > .CentradoVertical + .CentradoVertical { font-size: 20px; font-weight: 700; }
+.botonResumenOperaciones .elementoLeyendaOperaciones:has(> div[style*="background-color"]) { display: grid; place-items: center; }
+.botonResumenOperaciones .elementoLeyendaOperaciones > * { grid-area: 1 / 1; }
+.botonResumenOperaciones .elementoLeyendaOperaciones > div[style*="background-color"] { width: 38px !important; height: 38px !important; margin: 0 !important; border-radius: 50%; }
+.botonResumenOperaciones .elementoLeyendaOperaciones > div[style*="background-color"] + div { position: relative; color: #fff; font-size: 16px; font-weight: 700; }
+/* Nuevo: el de la tabla se oculta y se usa el de arriba (mismo estilo de NextFleet) */
+.contenedor-tabla .btn-group:has(> .coloresBotonNuevo) { display: none !important; }
+button.tmt-nuevo { display: flex; align-items: center; gap: 6px; height: 56px !important; margin: 0 !important; padding: 0 20px !important; border-radius: 6px !important; font-size: 15px; font-weight: 600; }
 
-/* Leyenda de estados: cuadrados → píldoras */
-.elementoLeyendaOperaciones > div:first-child:not(.CentradoVertical) {
-    border-radius: 50% !important;
-    box-shadow: 0 0 0 3px rgba(0, 0, 0, .04);
+/* ---------- Barra de filtros (Operaciones): discreta y compacta; solo destaca el buscador ---------- */
+.bodyApp:has(.botonResumenOperaciones) .contenedor-tabla { background: transparent !important; box-shadow: none !important; border: none !important; padding: 0 !important; }
+.bodyApp:has(.botonResumenOperaciones) .contenedor-tabla > .table-responsive { background: #fff; }
+/* NextFleet fija la barra a 40px de alto y pone overflow-x: auto al contenedor, que recorta los desplegables; la tabla ya tiene su propio scroll */
+.bodyApp:has(.botonResumenOperaciones) .contenedor-tabla { overflow: visible !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla { height: auto !important; margin: 0 0 12px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div { justify-content: flex-start !important; align-items: center; flex-wrap: wrap; gap: 6px; }
+/* Buscador primero y destacado */
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div > .contenedor-buscador { order: -1; margin: 0 10px 0 0 !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .contenedor-buscador .input-group {
+    width: 340px !important; height: 40px; align-items: center; border: 1px solid #b0b7c3 !important; border-radius: 6px !important; overflow: hidden;
 }
-.elementoLeyendaOperaciones { font-size: 14px; font-weight: 500; color: var(--tmt-texto); }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .contenedor-buscador input { font-size: 15px !important; height: 100%; }
+/* Filtros compactos (max-width/min-width porque NextFleet fija los anchos inline con !important) */
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div > div:first-child { height: auto !important; padding: 0 !important; gap: 6px; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div > div:first-child > div { height: 30px !important; margin: 0 !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde { width: auto !important; height: 30px !important; border-color: #e4e4e4 !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .nextComponentes { max-width: 84px !important; padding: 0 8px !important; font-size: 12px !important; color: #666 !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .btn-input-cerrar { height: 28px !important; padding: 0 4px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .btn-input-cerrar .material-symbols-outlined { font-size: 15px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .dropdown-toggle-split { min-width: 0 !important; max-width: 28px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .dropdown-toggle-split .material-symbols-outlined { font-size: 17px !important; margin: 0 !important; }
+/* Botones de herramientas a la derecha, compactos */
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div > div:nth-child(2) { margin: 0 0 0 auto !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .btn-group:not(.txtInput) { height: 30px !important; width: 30px !important; margin: 0 !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla > div > div[style*="height"] { height: 30px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .btn-group:not(.txtInput) .btn { padding: 0 !important; display: flex; align-items: center; justify-content: center; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .btn-group:not(.txtInput) .material-symbols-outlined { font-size: 19px !important; margin: 0 !important; }
 
-/* ---------- Tabla ---------- */
-.contenedor-tabla {
-    background: #fff !important;
-    border: 1px solid var(--tmt-borde);
-    border-radius: 16px !important;
-    box-shadow: var(--tmt-sombra) !important;
-    padding: 10px 8px 6px !important;
-}
-.table-responsive { border-radius: 10px; }
-.table thead th {
-    background: rgba(255, 255, 255, .88) !important;
-    backdrop-filter: saturate(1.5) blur(8px);
-    color: var(--tmt-texto-2) !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    text-transform: uppercase;
-    letter-spacing: .03em;
-    border-bottom: 1px solid var(--tmt-borde) !important;
-}
-.table thead th .bi-funnel { opacity: .5; transition: opacity .15s ease, color .15s ease; }
-.table thead th:hover .bi-funnel { opacity: 1; color: var(--tmt-naranja); }
-.table tbody td {
-    color: var(--tmt-texto) !important;
-    font-size: 15px !important;
-    font-weight: 500 !important;
-    box-shadow: inset 0 -1px #eef0f3 !important;
-    transition: background-color .15s ease;
-}
-.table-hover > tbody > tr:hover > td,
-.table-hover > tbody > tr:hover > * {
-    --bs-table-accent-bg: transparent !important;
-    background-color: #fff7ec !important;
-}
-.table tbody tr.filaSeleccionada-Tabla_BS > td { background-color: #ffefd6 !important; }
+/* ---------- Esquinas ligeramente redondeadas en las barras de Operaciones ----------
+   NextFleet pone border-radius: 0 !important inline en sus botones, así que se recortan con clip-path */
+.filtros-Listas .btn-group[title="Limpiar filtros"] > .btn,
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .btn-group:not(.txtInput) > .btn { clip-path: inset(0 round 6px); }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde { border-radius: 6px !important; }
+.bodyApp:has(.botonResumenOperaciones) .barraHerramientasTabla .txtInput.conBorde > .dropdown-toggle-split { clip-path: inset(0 round 0 5px 5px 0); }
 
-/* Indicador EST. (span con background inline): cuadrado → punto con halo */
-.table tbody td > span.material-symbols-outlined[style*="background-color"] {
-    border-radius: 50% !important;
-    font-size: 0 !important;
-    width: 14px !important;
-    height: 14px !important;
-    margin-top: 12px !important;
-    margin-left: 18px !important;
-    box-shadow: 0 0 0 4px rgba(0, 0, 0, .05);
-}
-/* Contador de versión */
-.circuloCantidadNotificaciones_Flotas {
-    background: var(--tmt-pizarra) !important;
-    font-size: 12px !important;
-    font-weight: 600;
-    box-shadow: 0 1px 3px rgba(1, 17, 40, .25);
-}
+/* ---------- Listado de Operaciones a toda la altura: filas más aireadas y sin hueco bajo la paginación ----------
+   NextFleet fija la tabla a una altura inline (574px); la página pasa a columna flexible y la tabla ocupa el resto */
+.bodyApp:has(.botonResumenOperaciones) > div { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.bodyApp:has(.botonResumenOperaciones) .contenedor-tabla { flex: 1; grid-template-rows: auto 1fr auto; }
+.bodyApp:has(.botonResumenOperaciones) .contenedor-tabla > .table-responsive { height: auto !important; }
+.bodyApp:has(.botonResumenOperaciones) .table tbody tr { height: 55px; }
+.bodyApp:has(.botonResumenOperaciones) .table tbody td { vertical-align: middle !important; }
 
-/* Iconos de acción */
-.table tbody td > .titulo-Pagina.input-group { flex-wrap: nowrap !important; }
-.botonAccion {
-    border-radius: 8px;
-    transition: background-color .15s ease, color .15s ease, transform .15s var(--tmt-curva) !important;
-}
-.botonAccion:hover {
-    background: var(--tmt-naranja-suave) !important;
-    color: var(--tmt-naranja) !important;
-    transform: scale(1.12);
-}
-
-/* Paginación */
-.barraPaginacionTabla { margin-top: 8px; }
-.barraPaginacionTabla .button-group { display: inline-flex; gap: 4px; }
-.barraPaginacionTabla .btn {
-    border-radius: 8px !important;
-    min-width: 36px;
-    border-color: transparent !important;
-    background: transparent !important;
-}
-.barraPaginacionTabla .btn:hover:not(.disabled) { background: #f2f4f7 !important; }
-.barraPaginacionTabla .btn.conBorde.active, .barraPaginacionTabla .btn.active {
-    background: var(--tmt-pizarra) !important;
-    color: #fff !important;
-    box-shadow: 0 2px 8px rgba(47, 57, 70, .3) !important;
-}
-
-/* ---------- Ficha lateral (offcanvas) y modales ---------- */
-.offcanvas.offcanvas-end {
-    border: none !important;
-    border-radius: 18px 0 0 18px !important;
-    box-shadow: -12px 0 48px rgba(1, 17, 40, .22) !important;
-    overflow: hidden;
-    transition: transform .35s var(--tmt-curva) !important;
-}
-.offcanvas-backdrop.show { opacity: 1 !important; background: rgba(1, 17, 40, .35) !important; backdrop-filter: blur(3px); }
-.modal-content {
-    border: none !important;
-    border-radius: 18px !important;
-    box-shadow: var(--tmt-sombra-alta) !important;
-    overflow: hidden;
-}
-.modal.show .modal-dialog { animation: tmtAparecer .22s var(--tmt-curva); }
-.modal-backdrop.show { backdrop-filter: blur(3px); }
-.toast {
-    border: none !important;
-    border-radius: 14px !important;
-    box-shadow: var(--tmt-sombra-alta) !important;
-    overflow: hidden;
-}
-
-/* ---------- Ficha de operación ---------- */
-.offcanvas .contenedor-Cabecera-Ficha {
-    background: linear-gradient(90deg, var(--tmt-pizarra), #263040) !important;
-    box-shadow: 0 2px 12px rgba(1, 17, 40, .15);
-}
-.offcanvas .contenedor-boton-ficha-cerrar .material-symbols-outlined {
-    border-radius: 50%;
-    padding: 4px;
-    transition: background-color .2s ease, transform .2s var(--tmt-curva);
-}
-.offcanvas .contenedor-boton-ficha-cerrar .material-symbols-outlined:hover { background: rgba(255, 255, 255, .12); transform: rotate(90deg); }
-.offcanvas .contenedor-Cuerpo-Ficha { background: var(--tmt-fondo) !important; }
-.dash_celda {
-    border-radius: var(--tmt-radio) !important;
-    border: 1px solid var(--tmt-borde);
-    box-shadow: var(--tmt-sombra) !important;
-    transition: box-shadow .2s ease;
-}
-.dash_celda:hover { box-shadow: 0 2px 4px rgba(16, 24, 40, .05), 0 10px 28px rgba(16, 24, 40, .09) !important; }
-.boton_primario_Next {
-    border-radius: 6px !important;
-    transition: filter .15s ease, transform .15s var(--tmt-curva);
-}
-.boton_primario_Next:hover { filter: brightness(1.08); transform: translateY(-1px); }
-
-/* Pestañas */
-.nav-tabs { border-bottom: 1px solid var(--tmt-borde) !important; }
-.nav-tabs .nav-link {
-    border: none !important;
-    border-radius: 8px 8px 0 0 !important;
-    color: var(--tmt-texto-2) !important;
-    position: relative;
-    transition: color .2s ease, background-color .2s ease !important;
-}
-.nav-tabs .nav-link:hover { color: var(--tmt-texto) !important; background: #f2f4f7 !important; }
-.nav-tabs .nav-link.active { color: var(--tmt-texto) !important; background: transparent !important; }
-.nav-tabs .nav-link::after {
-    content: "";
-    position: absolute;
-    left: 12px; right: 12px; bottom: -1px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--tmt-naranja);
-    transform: scaleX(0);
-    transition: transform .25s var(--tmt-curva);
-}
-.nav-tabs .nav-link.active::after { transform: scaleX(1); }
-
-/* Tablas de totales */
-.tabla-info-Cabecera, .table thead tr[style*="dcdcdc"] {
-    background: #f2f4f7 !important;
-    color: var(--tmt-texto-2) !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-}
-.total-tabla {
-    background: var(--tmt-naranja-suave) !important;
-    color: #9a5600 !important;
-    font-weight: 600 !important;
-}
-.dash_celda table { border-collapse: separate !important; border-spacing: 0; border-radius: 10px; overflow: hidden; }
-.dash_celda table td, .dash_celda table th { border-color: var(--tmt-borde) !important; }
-
-/* ---------- Botones TMT (copiar ID/matrícula, Northgate, teléfono) ---------- */
-/* TMT - Botón Placa de Matrícula (estilo matrícula europea/española) */
-button.tmt-btn-placa {
-    display: inline-flex !important;
-    align-items: center !important;
-    height: 32px !important;
-    padding: 0 8px 0 0 !important;
-    margin: 0 4px !important;
-    border-radius: 5px !important;
-    background: #ffffff !important;
-    border: 1.5px solid #0f172a !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    overflow: hidden !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
-}
-
-button.tmt-btn-placa:hover {
-    border-color: #2563eb !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.25) !important;
-}
-
-button.tmt-btn-placa:active {
-    transform: translateY(0) scale(0.98) !important;
-}
-
-/* Banda azul UE de la placa */
-button.tmt-btn-placa .tmt-placa-banda-eu {
-    background-color: #003399 !important;
-    color: #ffffff !important;
-    width: 17px !important;
-    height: 100% !important;
-    min-height: 28px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin-right: 7px !important;
-    padding: 0 !important;
-    flex-shrink: 0 !important;
-    box-sizing: border-box !important;
-}
-
-button.tmt-btn-placa .tmt-placa-pais {
-    font-size: 13px !important;
-    font-weight: 900 !important;
-    line-height: 1 !important;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-    color: #ffffff !important;
-}
-
-/* Número de matrícula */
-button.tmt-btn-placa .tmt-placa-numero {
-    color: #0f172a !important;
-    font-family: 'DIN Alternate', 'Arial Black', Impact, -apple-system, sans-serif !important;
-    font-size: 16px !important;
-    font-weight: 800 !important;
-    letter-spacing: 1.5px !important;
-    text-transform: uppercase !important;
-    line-height: 1 !important;
-    padding: 0 2px !important;
-}
-
-/* Icono copiar placa */
-button.tmt-btn-placa .tmt-copy-icon {
-    display: inline-block !important;
-    width: 13px !important;
-    height: 13px !important;
-    margin-left: 5px !important;
-    flex-shrink: 0 !important;
-    background-color: currentColor !important;
-    opacity: 0.45 !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") !important;
-    -webkit-mask-repeat: no-repeat !important;
-    mask-repeat: no-repeat !important;
-    -webkit-mask-position: center !important;
-    mask-position: center !important;
-    -webkit-mask-size: contain !important;
-    mask-size: contain !important;
-    transition: all 0.2s ease !important;
-}
-
-button.tmt-btn-placa:hover .tmt-copy-icon {
-    opacity: 0.9 !important;
-    transform: scale(1.1) !important;
-}
-
-button.tmt-btn-placa.tmt-copiado {
-    background-color: #dcfce7 !important;
-    border-color: #16a34a !important;
-    color: #15803d !important;
-}
-
-button.tmt-btn-placa.tmt-copiado .tmt-placa-numero {
-    color: #15803d !important;
-}
-
-button.tmt-btn-placa.tmt-copiado .tmt-copy-icon {
-    opacity: 1 !important;
-    background-color: #15803d !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") !important;
-}
-
-/* TMT - Botón Ver en NG (Northgate) */
-button.tmt-btn-ver-ng {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    height: 32px !important;
-    padding: 0 10px !important;
-    margin: 0 4px !important;
-    border-radius: 6px !important;
-    background-color: #f0fdf4 !important;
-    border: 1.5px solid #16a34a !important;
-    color: #15803d !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    box-shadow: 0 1px 3px rgba(22, 163, 74, 0.15) !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    font-family: inherit !important;
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
-}
-
-button.tmt-btn-ver-ng:hover {
-    background-color: #16a34a !important;
-    color: #ffffff !important;
-    border-color: #15803d !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 3px 8px rgba(22, 163, 74, 0.3) !important;
-}
-
-button.tmt-btn-ver-ng:active {
-    transform: translateY(0) scale(0.98) !important;
-}
-
-button.tmt-btn-ver-ng .tmt-ng-icon {
-    display: inline-block !important;
-    width: 14px !important;
-    height: 14px !important;
-    flex-shrink: 0 !important;
-    background-color: currentColor !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3Cpolyline points='15 3 21 3 21 9'/%3E%3Cline x1='10' y1='14' x2='21' y2='3'/%3E%3C/svg%3E") !important;
-    -webkit-mask-repeat: no-repeat !important;
-    mask-repeat: no-repeat !important;
-    -webkit-mask-position: center !important;
-    mask-position: center !important;
-    -webkit-mask-size: contain !important;
-    mask-size: contain !important;
-}
-
-/* TMT - Botón Teléfono (extraído de las observaciones) */
-button.tmt-btn-tel {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    height: 32px !important;
-    padding: 0 10px !important;
-    margin: 0 4px !important;
-    border-radius: 6px !important;
-    background-color: #eff6ff !important;
-    border: 1.5px solid #2563eb !important;
-    color: #1d4ed8 !important;
-    font-size: 14px !important;
-    font-weight: 700 !important;
-    cursor: pointer !important;
-    user-select: none !important;
-    box-shadow: 0 1px 3px rgba(37, 99, 235, 0.15) !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    font-family: inherit !important;
-    vertical-align: middle !important;
-    box-sizing: border-box !important;
-}
-
-button.tmt-btn-tel:hover {
-    background-color: #2563eb !important;
-    color: #ffffff !important;
-    border-color: #1d4ed8 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3) !important;
-}
-
-button.tmt-btn-tel:active {
-    transform: translateY(0) scale(0.98) !important;
-}
-
-button.tmt-btn-tel .tmt-tel-icon {
-    display: inline-block !important;
-    width: 14px !important;
-    height: 14px !important;
-    flex-shrink: 0 !important;
-    background-color: currentColor !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") !important;
-    -webkit-mask-repeat: no-repeat !important;
-    mask-repeat: no-repeat !important;
-    -webkit-mask-position: center !important;
-    mask-position: center !important;
-    -webkit-mask-size: contain !important;
-    mask-size: contain !important;
-}
-
-/* TMT - Botón sustituto de Cabecera ID (reemplaza al <label>) */
-button.tmt-btn-id {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 8px !important;
-    background: transparent !important;
-    border: 1px solid transparent !important;
-    border-radius: 6px !important;
-    padding: 2px 8px !important;
-    font-size: 18px !important;
-    line-height: 38px !important;
-    color: #cd8600 !important; /* Heredado de .cuerpo-Cabecera-Ficha label */
-    cursor: pointer !important;
-    transition: all 0.2s ease !important;
-    font-family: inherit !important;
-    text-align: left !important;
-    user-select: none !important;
-    height: auto !important;
-}
-
-button.tmt-btn-id:hover {
-    background: rgba(0, 0, 0, 0.04) !important;
-    border-color: #cbd5e1 !important;
-}
-
-button.tmt-btn-id .tmt-header-title {
-    color: inherit !important;
-    font-size: 18px !important;
-    font-weight: normal !important;
-}
-
-button.tmt-btn-id .tmt-id-badge {
-    display: inline-flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    font-size: 15px !important;
-    font-weight: 700 !important;
-    line-height: 1 !important;
-    padding: 5px 12px !important;
-    border-radius: 6px !important;
-    background-color: #f8fafc !important;
-    border: 1.5px solid #cbd5e1 !important;
-    color: #1e293b !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-button.tmt-btn-id:hover .tmt-id-badge {
-    background-color: #eff6ff !important;
-    border-color: #2563eb !important;
-    color: #1d4ed8 !important;
-    transform: translateY(-1px) !important;
-    box-shadow: 0 3px 8px rgba(37, 99, 235, 0.2) !important;
-}
-
-button.tmt-btn-id .tmt-copy-icon {
-    display: inline-block !important;
-    width: 14px !important;
-    height: 14px !important;
-    margin-left: 4px !important;
-    flex-shrink: 0 !important;
-    background-color: currentColor !important;
-    opacity: 0.7 !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='14' height='14' x='8' y='8' rx='2' ry='2'/%3E%3Cpath d='M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'/%3E%3C/svg%3E") !important;
-    -webkit-mask-repeat: no-repeat !important;
-    mask-repeat: no-repeat !important;
-    -webkit-mask-position: center !important;
-    mask-position: center !important;
-    -webkit-mask-size: contain !important;
-    mask-size: contain !important;
-    transition: all 0.2s ease !important;
-}
-
-button.tmt-btn-id:hover .tmt-copy-icon {
-    opacity: 1 !important;
-    transform: scale(1.1) !important;
-}
-
-/* Estado copiado botón ID */
-button.tmt-btn-id.tmt-copiado .tmt-id-badge {
-    background-color: #dcfce7 !important;
-    border-color: #16a34a !important;
-    color: #15803d !important;
-}
-
-button.tmt-btn-id.tmt-copiado .tmt-copy-icon {
-    opacity: 1 !important;
-    background-color: #15803d !important;
-    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") !important;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") !important;
-}
-
-.tmt-floating-feedback {
-    animation: tmtFadeSlideUp 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes tmtFadeSlideUp {
-    0% {
-        opacity: 0;
-        transform: translate(-50%, 6px);
-    }
-    15% {
-        opacity: 1;
-        transform: translate(-50%, 0);
-    }
-    80% {
-        opacity: 1;
-        transform: translate(-50%, -3px);
-    }
-    100% {
-        opacity: 0;
-        transform: translate(-50%, -10px);
-    }
-}
-
-/* ---------- Integración TMT: botones de la cabecera de la ficha ---------- */
-.cuerpo-Cabecera-Ficha button.tmt-btn-id .tmt-header-title { color: var(--tmt-naranja) !important; font-weight: 500 !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-id:hover { background: transparent !important; border-color: transparent !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-id .tmt-id-badge,
-.cuerpo-Cabecera-Ficha button.tmt-btn-ver-ng,
-.cuerpo-Cabecera-Ficha button.tmt-btn-tel {
-    height: 32px !important;
-    border-radius: 999px !important;
-    background: rgba(255, 255, 255, .08) !important;
-    border: 1px solid rgba(255, 255, 255, .16) !important;
-    color: #fff !important;
-    box-shadow: none !important;
-    backdrop-filter: blur(6px);
-}
-.cuerpo-Cabecera-Ficha button.tmt-btn-id .tmt-id-badge { padding: 0 12px !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-ver-ng .tmt-ng-icon { color: #4ade80 !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-tel .tmt-tel-icon { color: #60a5fa !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-id:hover .tmt-id-badge,
-.cuerpo-Cabecera-Ficha button.tmt-btn-ver-ng:hover,
-.cuerpo-Cabecera-Ficha button.tmt-btn-tel:hover {
-    background: rgba(255, 255, 255, .16) !important;
-    border-color: rgba(255, 255, 255, .32) !important;
-    color: #fff !important;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, .25) !important;
-}
-.cuerpo-Cabecera-Ficha button.tmt-btn-ver-ng:hover { border-color: #4ade80 !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-tel:hover { border-color: #60a5fa !important; }
-.cuerpo-Cabecera-Ficha button.tmt-btn-id.tmt-copiado .tmt-id-badge {
-    background: rgba(74, 222, 128, .18) !important;
-    border-color: #4ade80 !important;
-    color: #bbf7d0 !important;
-}
-.cuerpo-Cabecera-Ficha button.tmt-btn-placa {
-    border-radius: 6px !important;
-    border-color: #fff !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .25) !important;
-}
-
-/* ---------- Modo oscuro (ajustes de TMT → html.tmt-oscuro): solo oscurece el fondo; tarjetas y tabla siguen claras ---------- */
-html.tmt-oscuro { --tmt-fondo: #1b2230; }
-html.tmt-oscuro .barra-Superior-Pagina .titulo-Pagina,
-html.tmt-oscuro .elementoLeyendaOperaciones { color: #e6eaf1 !important; }
-
-@keyframes tmtAparecer {
-    from { opacity: 0; transform: translateY(6px) scale(.98); }
-    to { opacity: 1; transform: none; }
-}
-
-/* ---------- Integración TMT: filas En Espera ---------- */
-tr.tmt-fila-espera > td {
-    background-color: #eceef2 !important;
-    background-image: repeating-linear-gradient(-45deg, transparent 0 10px, rgba(47, 57, 70, .06) 10px 20px) !important;
-    color: #344054 !important;
-}
-tr.tmt-fila-espera:hover > td { background-color: #e2e5ea !important; }
-tr.tmt-fila-espera.filaSeleccionada-Tabla_BS > td { background-color: #dbe1ea !important; }
-
-@media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; animation: none !important; }
-}
+/* ---------- Ficha: los pasos de la barra de progreso (y su globo) llevan z-index: 1 y se pintaban por encima
+   de lo que se abre encima. Cada tarjeta aísla su apilado: no cambia nada visual ---------- */
+.dash_celda { isolation: isolate; }

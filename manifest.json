@@ -65,9 +65,10 @@
         "*://nextfleet.services.eu/*",
         "*://*.nextfleet.services.eu/*"
       ],
-      "css": [
-        "nextfleet_tema.css"
-      ]
+      "js": [
+        "nextfleet_tema.js"
+      ],
+      "run_at": "document_start"
     },
     {
       "matches": [
@@ -84,6 +85,7 @@
     {
       "resources": [
         "ng_main_bridge.js",
+        "nextfleet_tema.css",
         "iconos/*"
       ],
       "matches": [
