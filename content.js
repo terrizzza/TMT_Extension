@@ -18,6 +18,10 @@ function isOtherDomain() {
            (window.location.protocol === "file:" && (document.title.includes("NEXT FLEET") || document.title.includes("NextFleet")));
 }
 
+function isAyvensDomain() {
+    return ["online.ayvens.es", "online.sabadellrenting.com"].includes(window.location.hostname);
+}
+
 function isOutlookDomain() {
     const host = window.location.hostname;
     return host === "outlook.office.com" || 
@@ -147,6 +151,10 @@ chrome.runtime.onMessage.addListener((msg) => {
     if (isNorthgateDomain() && window.NGCPTBar) {
         if (msg.action === "toggleBarra") {
             window.NGCPTBar.toggle();
+        }
+    } else if (isAyvensDomain() && window.AyvensBar) {
+        if (msg.action === "toggleBarra") {
+            window.AyvensBar.toggle();
         }
     } else if (isOtherDomain() && window.NextfleetBar) {
         if (msg.action === "toggleBarra") {

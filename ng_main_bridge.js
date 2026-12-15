@@ -319,3 +319,10 @@
         }
     }, true);
 })();
+
+// AYVENS / Sabadell Renting: cambiar de página el RadGrid de desgloses (lo pide ayvens_bar.js).
+// Fuera del IIFE "use strict": el AJAX de Telerik lee arguments.caller y falla si lo llama código estricto.
+window.addEventListener("tmt-ayvens-pagina", function (e) {
+    var grid = window.$find && window.$find("dtgDesgloses");
+    if (grid) grid.get_masterTableView().page(e.detail);
+});

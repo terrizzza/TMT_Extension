@@ -1,12 +1,10 @@
 {
   "manifest_version": 3,
   "name": "TMT - Terri Multitool",
-  "version": "1.0",
+  "version": "1.1",
   "description": "TMT - Terri Multitool. Incluye componentes para NGCPT y NextFleet.",
   "permissions": [
-    "activeTab",
     "contextMenus",
-    "scripting",
     "storage",
     "tabs",
     "offscreen"
@@ -54,9 +52,21 @@
       "js": [
         "ngcpt_bar.js",
         "nextfleet_bar.js",
+        "ayvens_bar.js",
         "outlook_autong.js",
         "buscador_ops.js",
         "content.js"
+      ]
+    },
+    {
+      "matches": [
+        "*://nextfleet.servicenext.eu/*",
+        "*://*.nextfleet.servicenext.eu/*",
+        "*://nextfleet.services.eu/*",
+        "*://*.nextfleet.services.eu/*"
+      ],
+      "css": [
+        "nextfleet_tema.css"
       ]
     },
     {

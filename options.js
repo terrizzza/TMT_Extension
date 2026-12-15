@@ -22,11 +22,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     //
-    // === INTERRUPTORES POR FUNCIÓN (todos activados por defecto) ===
+    // === INTERRUPTORES POR FUNCIÓN (activados por defecto salvo data-defecto="false") ===
     //
     document.querySelectorAll("input[data-ajuste]").forEach((input) => {
         const clave = input.dataset.ajuste;
-        chrome.storage.sync.get({ [clave]: true }, (res) => { input.checked = res[clave]; });
+        chrome.storage.sync.get({ [clave]: input.dataset.defecto !== "false" }, (res) => { input.checked = res[clave]; });
         input.addEventListener("change", () => chrome.storage.sync.set({ [clave]: input.checked }));
     });
 
